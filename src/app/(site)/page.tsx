@@ -34,20 +34,23 @@ export default async function Home() {
             <h1 style={{ marginTop: 14 }}>
               <span className="ln">It all begins with a ball.</span>
               <span className="ln l">Life’s a court.</span>
-              <span className="ln shine">Play it.</span>
+              <span className="ln shine" data-text="Play it.">Play it.</span>
             </h1>
-            <p className="lead">Tennis and pickleball courts in Quezon City. Book in under a minute.</p>
-            {/* search bar (v5.29): sport + date → the Book page. Plain GET form, so it works without JavaScript */}
-            <form className="quick" action="/book" method="get" aria-label="Check court availability">
-              <HeroSport />
-              <HeroDatePicker today={t0} max={maxBookKey()} />
-              <button className="btn btn-lime no-edge" type="submit">Check availability <Arrow /></button>
-            </form>
-            <ul className="hero-facts">
-              <li><Icon name="pin" />Quezon City</li>
-              <li><Icon name="clock" />Open 7 AM daily</li>
-              <li><Icon name="box" />Rackets and balls for rent</li>
-            </ul>
+            {/* booking card (v6.84): the lead line as a note on top, the search bar, and the facts row as a footnote, all in one card */}
+            <div className="hero-book">
+              <p className="lead">Tennis and pickleball courts in Quezon City. Book in under a minute.</p>
+              {/* search bar (v5.29): sport + date → the Book page. Plain GET form, so it works without JavaScript */}
+              <form className="quick" action="/book" method="get" aria-label="Check court availability">
+                <HeroSport />
+                <HeroDatePicker today={t0} max={maxBookKey()} />
+                <button className="btn btn-lime no-edge" type="submit">Check availability <Arrow /></button>
+              </form>
+              <ul className="hero-facts">
+                <li><Icon name="pin" />Quezon City</li>
+                <li><Icon name="clock" />Open 7 AM daily</li>
+                <li><Icon name="box" />Rackets and balls for rent</li>
+              </ul>
+            </div>
           </div>
         </section>
       </div>

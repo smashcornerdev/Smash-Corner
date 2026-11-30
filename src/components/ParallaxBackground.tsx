@@ -3,16 +3,17 @@ import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 
 /* Site-wide background photo (spec §4, v6.49). Mounted once in the root layout. Box sizes live in globals.css (.pbg-*).
-   Desktop/tablet: PHOTO shows its full width at its own proportions at the top of the screen, its bottom edge fading into
-   the black page. At the top of the page the top START of the photo is above the screen; scrolling to the bottom drifts it up
+   Desktop/tablet: PHOTO shows its full width at its own proportions at the top of the screen, sized to SCALE of the screen width
+   and centred (v6.71), its sides and bottom edge fading into the black page. At the top of the page the top START of the photo is above the screen; scrolling to the bottom drifts it up
    until its bottom edge meets the screen's bottom, or by DRIFT of its height if it's shorter than that.
    Phones (narrower than MOBILE.minDesktop): a separate photo, MOBILE.src (a player serving), filling the whole screen and
    at least MOBILE.span screens tall (its sides are trimmed, centred). At the top of the page the top MOBILE.start of the photo
    is above the screen (0 = its top edge at the screen's top); scrolling to the bottom of the page pans it up until its bottom edge meets the screen's bottom, so the whole
    height of the photo has been seen.
    A dark scrim (45%; 65% in the admin console, v6.59, set in globals.css) and a top-down gradient (50% at the top → clear at the bottom, v6.60) keep text readable. Reduced motion: the photo stays at its start. */
-const PHOTO = { src: "/images/scbgphoto3.jpg", w: 2048, h: 1365 };
-const START = .29; // desktop: fraction of the photo above the screen at the top of the page
+const PHOTO = { src: "/images/scbgphoto5.png", w: 2560, h: 1440 };
+const SCALE = 1; // desktop: photo width as a fraction of the screen width (1 = full width; less = more zoomed out, centred, its sides fading into black)
+const START = .0; // desktop: fraction of the photo above the screen at the top of the page
 const DRIFT = 0.15; // desktop: fraction of the photo's height it moves up by the bottom of the page, when it doesn't fill the screen
 const MOBILE = {
   minDesktop: 700, // screens narrower than this (px) use the phone photo + framing; keep in step with the media query in globals.css
@@ -76,6 +77,8 @@ export default function ParallaxBackground() {
     "--pbg-span-m": MOBILE.span,
     "--pbg-start-m": MOBILE.start,
     "--pbg-start": START,
+    "--pbg-scale": SCALE,
+    "--pbg-fade-x": SCALE < 1 ? "8%" : "0%", // side fades only when the photo is narrower than the screen
   } as React.CSSProperties;
 
   return (
@@ -84,8 +87,8 @@ export default function ParallaxBackground() {
         {/* the photo's bottom edge melts into the black page below it (desktop only; on phones the photo fills the screen) */}
         <div className="pbg-fade absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-b from-transparent to-black" />
       </div>
-      <div className="pbg-scrim absolute inset-0 bg-black/45" />
-      <div className="absolute inset-0 bg-linear-to-b from-black/50 via-black/20 to-transparent" />
+      <div className="pbg-scrim absolute inset-0 bg-black/5" />
+      <div className="absolute inset-0 bg-linear-to-b from-black/35 via-black/5 to-transparent" />
     </div>
   );
 }

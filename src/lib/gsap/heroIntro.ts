@@ -35,8 +35,7 @@ export function heroIntro(scope: Element) {
   const ctx = gsap.context(() => {
     gsap.set(lines, { yPercent: 100, clipPath: "inset(0% 0% 100% 0%)" });
     if (play1) gsap.set(play1, { x: fromLeft, autoAlpha: 0 });
-    gsap.set(q(".hero .lead"), { autoAlpha: 0, x: 80 }); // the paragraph comes in from the right (v5.28)
-    gsap.set(q(".hero .quick"), { autoAlpha: 0, y: 20 });
+    gsap.set(q(".hero .hero-book"), { autoAlpha: 0, y: 20 }); // booking card (v6.84: holds the lead note, search bar and facts)
     gsap.set(q(".hero-facts li"), { autoAlpha: 0, y: 10 });
     if (wrapped && band) band.style.clipPath = rowClip(0, 0);
     else gsap.set(q(".ticker"), { clipPath: "inset(0% 100% 0% 0%)" });
@@ -47,8 +46,7 @@ export function heroIntro(scope: Element) {
       .to(lines, { yPercent: 0, clipPath: "inset(0% 0% 0% 0%)", duration: 1.3, stagger: 0.16 }, 0.35)
       .to(play1 ?? [], { x: 0, duration: 1.4, clearProps: "transform" }, 0.62) // each tween clears only its own props,
       .to(play1 ?? [], { autoAlpha: 1, duration: 0.5, ease: "power1.out", clearProps: "opacity,visibility" }, 0.62) // so the fade can't wipe the glide
-      .to(q(".hero .lead"), { autoAlpha: 1, x: 0, duration: 1.2 }, 0.95)
-      .to(q(".hero .quick"), { autoAlpha: 1, y: 0, duration: 1.2 }, 1.15) // search bar (v5.29; replaced the two buttons + old form)
+      .to(q(".hero .hero-book"), { autoAlpha: 1, y: 0, duration: 1.2 }, 1.0) // booking card glides up (v6.84; the lead no longer slides in on its own)
       .to(q(".hero-facts li"), { autoAlpha: 1, y: 0, duration: 1, stagger: 0.08 }, 1.35)
     if (wrapped && band) {
       const ROW = 0.38; // each row's wipe

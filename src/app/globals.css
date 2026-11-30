@@ -115,6 +115,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn-black:hover{color:var(--fg)}
 .btn-ghost{background:transparent;color:var(--brand-lavender);box-shadow:inset 0 0 0 2px var(--brand-lavender)}
 .btn-ghost:hover{background:var(--brand-lavender);color:var(--on-accent)}
+/* Section-title buttons ("Court details", "Full gallery"; v6.86), which sit on the background photo: no fill, black outline and
+   black letters; on hover they fill with lavender (text stays black, the border trace draws in black). Ghost buttons on dark
+   cards and panels keep the lavender outline above, since black would vanish there. */
+.sec-head .btn-ghost{color:#050505;box-shadow:inset 0 0 0 2px #050505}
+.sec-head .btn-ghost:hover{background:var(--brand-lavender);color:var(--on-accent)}
+/* phones (below 700px, v6.97): back to the lavender outline + lavender text, like the other ghost buttons */
+@media (max-width:699px){.sec-head .btn-ghost{color:var(--brand-lavender);box-shadow:inset 0 0 0 2px var(--brand-lavender)}}
 .btn-text{background:none;color:var(--fg);text-decoration:underline;text-underline-offset:3px}
 .btn-text:hover{background:var(--surface-raised)}
 .btn-danger{background:var(--bad);color:var(--bg)}
@@ -995,6 +1002,8 @@ body.gate-mode .site-head,body.gate-mode .site-foot{display:none}
 .chip{background:var(--surface-2);border:1px solid var(--line);color:var(--fg);padding:.35em .7em;font-size:.8rem;cursor:pointer}
 .chip:hover{border-color:var(--accent);color:var(--accent)}
 .empty{padding:40px 20px;text-align:center;color:var(--muted);border:2px dashed var(--line);display:flex;flex-direction:column;gap:12px;align-items:center}
+/* public empty-state lines ("No classes open right now. Check back soon."; v7.05): Unbounded Regular in white so they read on the photo */
+html:not(:has(.adm)) .empty>p{margin:0;font-family:var(--font-unbounded),sans-serif;font-weight:400;font-size:1rem;line-height:1.5;color:#fff}
 
 /* ---------- Vibe layer: sporty, family-friendly, fun yet competitive (spec §14, v4.23) ---------- */
 /* Sharp sporty pieces (cut corners, diagonals, condensed scoreboard type) balanced with soft rounded ones (cards, pills, stickers) */
@@ -1012,8 +1021,37 @@ h1{font-weight:900}
 .hero h1,.page-top h1,.sec-head h2,.cta-band h2,.gal-sh h2,.done-hero h1{transform:skewX(-6deg);transform-origin:left center}
 .sec-head h2::after{content:"";display:block;width:56px;height:6px;margin-top:14px;background:var(--brand-chartreuse);border-radius:3px;transform:scaleX(var(--ul,1));transform-origin:left center} /* --ul: Home scroll reveal draws it out (spec §4, v5.23) */
 /* Eyebrows become sticker tags with a ball dot */
-.eyebrow{display:inline-flex;align-items:center;gap:8px;width:fit-content;max-width:100%;font-family:var(--sport);font-weight:700;font-size:.92rem;letter-spacing:.12em;line-height:1.3;padding:.22em .9em .22em .6em;border:2px solid var(--brand-lavender);border-radius:999px}
-.eyebrow::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--brand-chartreuse);flex-shrink:0}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;width:fit-content;max-width:100%;font-family:var(--sport);font-weight:700;font-size:.92rem;letter-spacing:.12em;line-height:1.3;padding:.22em .9em;border:2px solid var(--brand-lavender);border-radius:999px;background:var(--brand-lavender);color:#050505} /* solid lavender pill, near-black text (v6.78) */
+/* the pill no longer has a chartreuse dot before its text (removed v6.77) */
+/* Black outlines on text that sits straight on the background photo (v6.77), drawn under the fill (paint-order) so the letters keep
+   their shape: section titles at .08em like the hero headline; small text (section and page-top leads) at .14em
+   so the outline is still visible at body size */
+.sec-head h2{-webkit-text-stroke:.08em #000;paint-order:stroke fill}
+/* page titles ("Pick your surface", "On the court", "Request sent", …) get the same black outline (v7.04); not in the admin console */
+html:not(:has(.adm)) h1{-webkit-text-stroke:.08em #000;paint-order:stroke fill}
+/* (section and page intro lines: no outline since v6.87, they have their own block, see below) */
+/* Section + page intro lines as a tennis court block (v6.89 on Home "Our Courts"; every section + page intro since v7.01): the
+   line sits on a yellow-green court seen end-on: white side lines, a baseline with its centre mark, rounded bottom corners; a
+   crosshatched net (::before) with a white headband runs across the top, wider than the court, held by two dark posts with
+   yellow caps (::after). Soft rounded Fredoka text. The whole block is drawn at 80% (zoom). */
+.sec-head .lead,.page-top .lead{position:relative;width:fit-content;max-width:62ch;margin:36px 14px 6px;
+  padding:22px 34px 30px;color:#fff;
+  font-family:var(--font-fredoka),var(--body);font-weight:400;font-size:1.35rem;line-height:1.35;letter-spacing:.005em;
+  border:0;border-radius:0 0 10px 10px;zoom:.8;
+  background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85)) left 12px top 0/2px calc(100% - 12px) no-repeat,
+    linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85)) right 12px top 0/2px calc(100% - 12px) no-repeat,
+    linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85)) left 12px bottom 12px/calc(100% - 24px) 2px no-repeat,
+    linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85)) center bottom 14px/2px 10px no-repeat,
+    #3b6e3b} /* green court (v7.03; yellow-green in v6.92–v7.02) */
+.sec-head .lead::before,.page-top .lead::before{content:"";position:absolute;top:-21px;left:-14px;right:-14px;height:22px;pointer-events:none;
+  border-top:5px solid #fff;border-bottom:3px solid #24163f;background-color:#24163f; /* white headband along the top, like a real net */
+  box-shadow:inset 0 2px 0 #24163f; /* thin dark line under the headband so it reads apart from the mesh */
+  background-image:repeating-linear-gradient(45deg,#fff 0 1.5px,transparent 1.5px 7px),repeating-linear-gradient(-45deg,#fff 0 1.5px,transparent 1.5px 7px)}
+.sec-head .lead::after,.page-top .lead::after{content:"";position:absolute;top:-29px;left:-22px;right:-22px;height:40px;pointer-events:none;
+  background:linear-gradient(var(--brand-chartreuse),var(--brand-chartreuse)) left top/9px 5px no-repeat,
+    linear-gradient(#24163f,#24163f) left 0 top 5px/9px 35px no-repeat,
+    linear-gradient(var(--brand-chartreuse),var(--brand-chartreuse)) right top/9px 5px no-repeat,
+    linear-gradient(#24163f,#24163f) right 0 top 5px/9px 35px no-repeat}
 /* Buttons: chunky condensed caps, logo cut corner + soft radius */
 .btn{font-family:var(--sport);font-weight:700;font-size:1.08rem;letter-spacing:.06em;text-transform:uppercase;padding:.7em 1.5em;border-radius:12px;clip-path:polygon(14px 0,100% 0,100% 100%,0 100%,0 14px);transition:background-color .15s ease,color .15s ease}
 /* Mockup only: buttons and the court picker do not move on hover or click (the build keeps the springy lift, spec §4) */
@@ -1048,15 +1086,15 @@ h1{font-weight:900}
 /* Hero: transparent, so the site-wide parallax court photo shows through (v6.28; ParallaxBackground) */
 .hero-band{background:none}
 /* Parallax background photo box (spec §4; components/ParallaxBackground.tsx sets the --pbg-* values and moves it on scroll).
-   Desktop/tablet: full width at the photo's own proportions, top START above the screen. */
-.pbg-img{position:relative;width:100%;aspect-ratio:var(--pbg-ratio);background:var(--pbg-src) center/100% 100% no-repeat;transform:translateY(calc(var(--pbg-start) * -100%));will-change:transform}
+   Desktop/tablet: SCALE of the screen width (v6.71), centred, at the photo's own proportions, sides fading to black when narrower than the screen, top START above the screen. */
+.pbg-img{position:relative;width:calc(var(--pbg-scale,1) * 100%);margin-inline:auto;-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--pbg-fade-x,0%),#000 calc(100% - var(--pbg-fade-x,0%)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--pbg-fade-x,0%),#000 calc(100% - var(--pbg-fade-x,0%)),transparent);aspect-ratio:var(--pbg-ratio);background:var(--pbg-src) center/100% 100% no-repeat;transform:translateY(calc(var(--pbg-start) * -100%));will-change:transform}
 /* Phones (v6.44; own photo v6.45; fills the screen + pans top→bottom v6.48): the phone photo (--pbg-src-m) at least
    --pbg-span-m screens tall and at least the screen's width, centred sideways (sides trimmed), its top --pbg-start-m above the screen (v6.49).
    The script pans it up so its bottom edge meets the screen's bottom by the end of the page. No fades: it fills the screen. */
 @media (max-width:699px){
   .pbg-img{--pbg-mh:max(100vw / var(--pbg-ratio-m), 100vh * var(--pbg-span-m));position:absolute;top:0;left:50%;height:var(--pbg-mh);
     width:calc(var(--pbg-mh) * var(--pbg-ratio-m));margin-left:calc(var(--pbg-mh) * var(--pbg-ratio-m) / -2);aspect-ratio:auto;
-    background-image:var(--pbg-src-m);transform:translateY(max(calc(var(--pbg-start-m) * var(--pbg-mh) * -1), calc(100vh - var(--pbg-mh))))}
+    background-image:var(--pbg-src-m);-webkit-mask-image:none;mask-image:none;transform:translateY(max(calc(var(--pbg-start-m) * var(--pbg-mh) * -1), calc(100vh - var(--pbg-mh))))}
   .pbg-fade{display:none}
 }
 /* Admin console (v6.59): the background photo is a bit darker there, 65% black scrim instead of the public site's 45% */
@@ -1065,6 +1103,8 @@ html:has(.adm) .pbg-scrim{background-color:rgb(0 0 0 / .65)}
 .hero-band{min-height:calc(100svh - var(--head-h) - 3px);display:grid;align-content:center}
 .hero{text-align:center;width:100%;padding-block:clamp(20px,4svh,56px)}
 .hero h1{font-size:min(clamp(1.9rem,5.4vw,4rem),7svh);margin-top:clamp(8px,1.6svh,14px)!important}
+/* Hero headline: black outline around the letters (v6.73). paint-order draws the stroke under the fill, so only the outer half shows and the letters keep their shape; works on the clipped "shine" line too */
+.hero h1 .ln{-webkit-text-stroke:.08em #000;paint-order:stroke fill}
 .hero .lead{margin-top:clamp(10px,2.2svh,20px)}
 .hero>div{display:flex;flex-direction:column;align-items:center}
 /* v6.40/v6.41: from 700px up, the headline sits in the upper part of the hero and the lead + search bar + facts in the lower part,
@@ -1078,21 +1118,30 @@ html:has(.adm) .pbg-scrim{background-color:rgb(0 0 0 / .65)}
     padding-bottom:calc(clamp(20px,4svh,56px) + var(--hero-h) * var(--hero-search-up))}
   .hero>div{flex:1}
   .hero h1{margin-bottom:var(--hero-gap-min)}
-  .hero .lead{margin-top:auto}
+  .hero .hero-book{margin-top:auto}
 }
 .hero h1{transform-origin:center}
 .hero h1 .ln:last-child{color:var(--brand-chartreuse)} /* "Play it." */
 /* "Play it." shine (spec §4): the chartreuse fill is a wide gradient with a white band, clipped to the letters; the band rests
-   just off the right edge (looks plain) and GSAP textShine sweeps it across. Hugs the text so the sweep doesn't cross empty space. */
+   just off the right edge (looks plain) and GSAP textShine sweeps it across. Hugs the text so the sweep doesn't cross empty space.
+   v6.74: a stroke can't sit on gradient-clipped text (it eats the letters and the gradient leaks into it), so the span itself is
+   the black outline layer and the shiny letters are a copy on top (::after, from data-text) that inherits the span's
+   background-position, which is what textShine animates. */
 @supports (background-clip:text) or (-webkit-background-clip:text){
-  .hero h1 .ln.shine{width:fit-content;margin-inline:auto;color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;
+  .hero h1 .ln.shine{position:relative;width:fit-content;margin-inline:auto;color:#000;-webkit-text-fill-color:#000;background-position:0% 0}
+  .hero h1 .ln.shine::after{content:attr(data-text);position:absolute;inset:0;-webkit-text-stroke:0;
+    color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;
     background-image:linear-gradient(105deg,var(--brand-chartreuse) 42%,#fffbd6 49%,#fff 50%,#fffbd6 51%,var(--brand-chartreuse) 58%);
-    background-size:300% 100%;background-position:0% 0;background-repeat:no-repeat}
+    background-size:300% 100%;background-position:inherit;background-repeat:no-repeat}
 }
 .hero .lead{margin-inline:auto}
 /* Hero search bar + facts row (v5.29, from the client's sample): one rounded bar with the sport toggle, the date and the lime
    button; under it three small facts with icons. Stacks into full-width rows on phones. */
-.hero .quick{display:flex;align-items:stretch;gap:8px;margin:clamp(18px,3.4svh,30px) auto 0;padding:8px;width:fit-content;max-width:100%;background:var(--surface);border:1px solid var(--line-strong);border-radius:16px;text-align:left}
+/* v6.84: the lead line, the bar and the facts row share one card (.hero-book): the lead is a small note at the top, the facts a
+   footnote under a thin divider; the bar itself no longer has its own box. */
+.hero .hero-book{display:flex;flex-direction:column;margin:clamp(18px,3.4svh,30px) auto 0;padding:12px 8px 10px;width:fit-content;max-width:100%;background:var(--surface);border:1px solid var(--line-strong);border-radius:16px}
+.hero .hero-book .lead{margin:0 0 10px;padding-inline:8px;max-width:none;font-size:.9rem;line-height:1.45;color:var(--muted);text-align:center}
+.hero .quick{display:flex;align-items:stretch;gap:8px;margin:0;padding:0;text-align:left}
 .q-sport{position:relative;display:flex;gap:4px;margin:0;padding:4px;border:0;background:var(--surface-2);border-radius:11px;min-width:0}
 /* sliding highlight (HeroSport.tsx, v5.31): only once JS has placed it; without JS the checked option is lavender itself */
 .q-sport-pill{position:absolute;top:0;left:0;width:0;height:0;border-radius:8px;background:var(--brand-lavender);visibility:hidden}
@@ -1135,15 +1184,16 @@ html:has(.adm) .pbg-scrim{background-color:rgb(0 0 0 / .65)}
 .q-day:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .hero .quick>.btn{white-space:nowrap;padding-inline:1.4em}
 .hero .quick>.btn svg{width:1em;height:1em}
-.hero-facts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 26px;list-style:none;margin:clamp(14px,2.6svh,22px) 0 0;padding:0;color:var(--muted);font-size:.92rem}
+.hero-facts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;list-style:none;margin:10px 0 0;padding:10px 8px 0;border-top:1px solid var(--line-strong);color:var(--muted);font-size:.84rem}
 .hero-facts li{display:flex;align-items:center;gap:8px}
-.hero-facts svg{width:18px;height:18px;color:var(--brand-lavender);flex-shrink:0}
+.hero-facts svg{width:16px;height:16px;color:var(--brand-lavender);flex-shrink:0}
 @media (max-width:700px){
-  .hero .quick{flex-direction:column;width:100%;max-width:420px}
+  .hero .hero-book{width:100%;max-width:420px}
+  .hero .quick{flex-direction:column}
   .q-sport label{flex:1}.q-sport span{justify-content:center}
   .q-date-btn{min-height:46px}
-  .hero-facts{gap:8px 18px;font-size:.86rem}
-}@media (max-width:520px){.hero .lead{font-size:.95rem;line-height:1.55}}
+  .hero-facts{gap:6px 16px;font-size:.8rem}
+}
 /* Ticker: slanted scoreboard band */
 .ticker{border-block:0;clip-path:polygon(0 10px,100% 0,100% calc(100% - 10px),0 100%)}
 .ticker-track{font-family:var(--sport);font-style:italic;font-weight:800;font-size:1.3rem;letter-spacing:.08em;text-transform:uppercase;padding:20px 16px}

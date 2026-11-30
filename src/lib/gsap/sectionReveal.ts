@@ -27,7 +27,7 @@ export function sectionReveal(scope: Element) {
        ...Array.from(head.children).filter((c) => !c.classList.contains("stack"))];
   const leadOf = (head: Element) => head.querySelector(".stack > .lead") ?? [];
   const ctx = gsap.context(() => {
-    heads.forEach((head) => { gsap.set(partsOf(head), { autoAlpha: 0, x: -80 }); gsap.set(leadOf(head), { autoAlpha: 0, x: 80 }); });
+    heads.forEach((head) => { gsap.set(partsOf(head), { autoAlpha: 0, x: -80 }); gsap.set(leadOf(head), { autoAlpha: 0, y: -50 }); }); // the court block drops in from above (v7.02; from the right before)
     gsap.set(q(".sec-head h2"), { "--ul": 0 });
     gsap.set(bands, { autoAlpha: 0, x: -80 });
     gsap.set(cards, { autoAlpha: 0, y: 40 });
@@ -37,7 +37,7 @@ export function sectionReveal(scope: Element) {
       const h2 = head.matches(".sec-head") ? head.querySelector("h2") : null;
       gsap.timeline({ scrollTrigger: { trigger: head, ...ANY } })
         .to(partsOf(head), { autoAlpha: 1, x: 0, duration: 1, stagger: 0.12, ease: "expo.out", clearProps: "transform,opacity,visibility" })
-        .to(leadOf(head), { autoAlpha: 1, x: 0, duration: 1, ease: "expo.out", clearProps: "transform,opacity,visibility" }, 0.2)
+        .to(leadOf(head), { autoAlpha: 1, y: 0, duration: 1, ease: "expo.out", clearProps: "transform,opacity,visibility" }, 0.2)
         .to(h2 ?? [], { "--ul": 1, duration: 0.7, ease: "power3.inOut", clearProps: "--ul" }, 0.35);
     });
     bands.forEach((b) => gsap.to(b, { autoAlpha: 1, x: 0, duration: 1, ease: "expo.out", clearProps: "transform,opacity,visibility", scrollTrigger: { trigger: b, ...ANY } }));
