@@ -1088,13 +1088,23 @@ html:not(:has(.adm)) h1{-webkit-text-stroke:.08em #000;paint-order:stroke fill}
 /* Parallax background photo box (spec §4; components/ParallaxBackground.tsx sets the --pbg-* values and moves it on scroll).
    Desktop/tablet: SCALE of the screen width (v6.71), centred, at the photo's own proportions, sides fading to black when narrower than the screen, top START above the screen. */
 .pbg-img{position:relative;width:calc(var(--pbg-scale,1) * 100%);margin-inline:auto;-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--pbg-fade-x,0%),#000 calc(100% - var(--pbg-fade-x,0%)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--pbg-fade-x,0%),#000 calc(100% - var(--pbg-fade-x,0%)),transparent);aspect-ratio:var(--pbg-ratio);background:var(--pbg-src) center/100% 100% no-repeat;transform:translateY(calc(var(--pbg-start) * -100%));will-change:transform}
-/* Phones (v6.44; own photo v6.45; fills the screen + pans top→bottom v6.48): the phone photo (--pbg-src-m) at least
+/* Phones and portrait screens incl. iPad upright (v7.07; phones only before, which left the bottom of a portrait iPad black) (v6.44; own photo v6.45; fills the screen + pans top→bottom v6.48): the phone photo (--pbg-src-m) at least
    --pbg-span-m screens tall and at least the screen's width, centred sideways (sides trimmed), its top --pbg-start-m above the screen (v6.49).
    The script pans it up so its bottom edge meets the screen's bottom by the end of the page. No fades: it fills the screen. */
-@media (max-width:699px){
+@media (max-width:699px),(orientation:portrait){
   .pbg-img{--pbg-mh:max(100vw / var(--pbg-ratio-m), 100vh * var(--pbg-span-m));position:absolute;top:0;left:50%;height:var(--pbg-mh);
     width:calc(var(--pbg-mh) * var(--pbg-ratio-m));margin-left:calc(var(--pbg-mh) * var(--pbg-ratio-m) / -2);aspect-ratio:auto;
     background-image:var(--pbg-src-m);-webkit-mask-image:none;mask-image:none;transform:translateY(max(calc(var(--pbg-start-m) * var(--pbg-mh) * -1), calc(100vh - var(--pbg-mh))))}
+  .pbg-fade{display:none}
+}
+/* Boxy landscape screens, e.g. an iPad held sideways (4:3), v7.08: a full-width 16:9 photo is shorter than the screen, so its
+   bottom faded into a large black band. Here the desktop photo instead fills the screen height, --pbg-span-t screens tall
+   (at least the screen width), centred with its sides trimmed and no bottom fade; the script pans it up so its bottom edge
+   meets the screen's bottom by the end of the page. Keep the query in step with TABLET in ParallaxBackground.tsx. */
+@media (min-width:700px) and (orientation:landscape) and (max-aspect-ratio:16/9){
+  .pbg-img{--pbg-th:max(100vw / var(--pbg-ratio), 100vh * var(--pbg-span-t,1.1));position:absolute;top:0;left:50%;height:var(--pbg-th);
+    width:calc(var(--pbg-th) * var(--pbg-ratio));margin-left:calc(var(--pbg-th) * var(--pbg-ratio) / -2);aspect-ratio:auto;
+    -webkit-mask-image:none;mask-image:none;transform:none}
   .pbg-fade{display:none}
 }
 /* Admin console (v6.59): the background photo is a bit darker there, 65% black scrim instead of the public site's 45% */
@@ -1184,6 +1194,13 @@ html:has(.adm) .pbg-scrim{background-color:rgb(0 0 0 / .65)}
 .q-day:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .hero .quick>.btn{white-space:nowrap;padding-inline:1.4em}
 .hero .quick>.btn svg{width:1em;height:1em}
+/* v7.09: in-between widths (e.g. iPad mini upright, 744px) where the one-row bar (~800px) doesn't fit: the bar wraps, sport +
+   date share the first row (date stretches) and the button takes a full-width second row. min-width:0 stops the hero column
+   from growing to the bar's width, which pushed the bar and the headline off the right edge. Wide screens keep one row. */
+.hero>div{min-width:0}
+.hero .quick{flex-wrap:wrap}
+.hero .q-date{flex:1 1 auto}
+.hero .quick>.btn{flex:1 0 auto}
 .hero-facts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;list-style:none;margin:10px 0 0;padding:10px 8px 0;border-top:1px solid var(--line-strong);color:var(--muted);font-size:.84rem}
 .hero-facts li{display:flex;align-items:center;gap:8px}
 .hero-facts svg{width:16px;height:16px;color:var(--brand-lavender);flex-shrink:0}
@@ -1408,3 +1425,39 @@ html.splash-on,html.splash-on body{overflow:hidden}
 @media (max-width:640px){.gal-all{columns:2;column-gap:8px}.gal-all button{margin-bottom:8px}}
 .lb-img{display:block;width:100%;max-height:calc(100svh - 140px);object-fit:contain}
 .teaser .teaser-img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:12px;background:var(--surface)}
+/* Phone held sideways (landscape, v7.06): the screen is only ~320-430px tall, so the header slims down, the hero drops its
+   "fill the first screen" spacing so headline + booking card fit together, page titles shrink with the screen height,
+   and the court cards go 3 across so a court map isn't taller than the screen. ADJUST HERE. */
+@media (orientation:landscape) and (max-height:540px){
+  :root{--head-h:56px}
+  .hero-band{min-height:0}
+  .hero{--hero-head-down:0;--hero-search-up:0;--hero-gap-min:14px;padding-block:14px 18px}
+  .hero h1{font-size:min(clamp(1.6rem,4.4vw,3rem),8.5svh);margin-top:0!important}
+  .hero .hero-book{margin-top:14px}
+  .page-top{padding-block:18px 4px}
+  h1{font-size:min(clamp(1.9rem,5.4vw,4rem),12svh)}
+  .sec-head .lead,.page-top .lead{margin-top:30px}
+  .ticker-track{font-size:1.05rem;padding-block:14px;gap:6px 28px}
+  .ticker-track span:not(:last-child)::after{margin-left:28px}
+  .gal-sec{min-height:300px}
+}
+@media (orientation:landscape) and (max-height:540px) and (min-width:600px){.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.court-card .body{padding:14px 14px 16px}}
+/* Court card photo carousel (v7.10; components/site/CourtPhotos.tsx): 4:3 slides that slide sideways, round ‹ › arrows on
+   the left/right edges, dots at the bottom centre. Photos fill the frame (cropped to 4:3). The slides are stacked; only .on
+   shows, and the change animation (v7.11) shows two at once while one pushes the other out. */
+.cphotos{position:relative;overflow:hidden;aspect-ratio:4/3;touch-action:pan-y}
+.cphotos-slide{position:absolute;inset:0;visibility:hidden;overflow:hidden}
+.cphotos-slide.on{visibility:visible}
+.cphotos-slide>.ph{height:100%;aspect-ratio:auto}
+.cphotos-img{background:var(--surface)}
+.cphotos-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cphotos-nav{position:absolute;top:50%;translate:0 -50%;z-index:2;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgb(0 0 0 / .6);color:#fff;font-size:1rem;cursor:pointer;transition:background-color .15s ease,color .15s ease;z-index:3}
+.cphotos-nav.prev{left:10px}.cphotos-nav.next{right:10px}
+.cphotos-nav:hover{background:var(--brand-lavender);color:var(--on-accent)}
+.cphotos-nav:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.cphotos-dots{position:absolute;bottom:10px;left:50%;translate:-50% 0;z-index:3;display:flex;gap:6px;padding:5px 8px;border-radius:999px;background:rgb(0 0 0 / .5)}
+.cphotos-dots span{width:7px;height:7px;border-radius:4px;background:rgb(255 255 255 / .45);transition:width .35s cubic-bezier(.33,1,.68,1),background-color .2s ease}
+.cphotos-dots span.on{width:18px;background:#fff} /* v7.11: the active dot stretches into a pill */
+.cphotos-nav>span{display:grid;place-items:center} /* the chevron's wrapper, nudged by the click animation (v7.11) */
+.cphotos .ph-tag{bottom:auto;top:10px}
+@media (prefers-reduced-motion:reduce){.cphotos-dots span{transition:none}}

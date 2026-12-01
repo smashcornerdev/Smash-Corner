@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { CourtImg, TONES } from "@/components/art";
+import { TONES } from "@/components/art";
+import { courtPhotos } from "@/lib/courtPhotos";
+import { CourtPhotos } from "@/components/site/CourtPhotos";
 import { peso } from "@/lib/format";
 import type { Court } from "@/lib/types";
 
@@ -14,7 +16,8 @@ export function CourtCard({ c, i, specs }: { c: Court; i: number; specs?: boolea
   return (
     <article className="badge court-card">
       <div className="in">
-        <CourtImg id={c.id} type={c.type} tone={TONES[i % 3]} label={`${c.name} layout`} />
+        {/* 3 photos per court with ‹ › arrows (v7.10; was the court layout image). Files: public/images/courts/photos/<id>-<1-3>.jpg */}
+        <CourtPhotos photos={courtPhotos(c.id)} type={c.type} tone={TONES[i % 3]} name={c.name} />
         <div className="body">
           <h3>{c.name}</h3>
           {specs ? (
