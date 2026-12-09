@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
+import { iconPop } from "@/lib/gsap/accountIntro";
 import { usePathname } from "next/navigation";
+import { useUser } from "@clerk/nextjs";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { gsap } from "gsap";
@@ -15,6 +17,33 @@ const NAV = [
   { href: "/programs", label: "Programs & Events" },
   { href: "/contact", label: "Contact" },
 ];
+
+const UserIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+  </svg>
+);
+
+/* click: the icon's squash-and-bounce (GSAP: the stylesheet turns CSS animations off site-wide); off with reduced motion */
+const popIcon = (e: React.MouseEvent<HTMLElement>) => {
+  const svg = e.currentTarget.querySelector("svg");
+  if (svg && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) iconPop(svg);
+};
+
+/* Account button (spec §21.1): Sign in when signed out (back to this page afterwards), My account when signed in
+   (just the icon when signed out, a frosted square when signed in, v7.48). Signing in is optional; guests book as before. */
+function AcctLink({ path, className, label }: { path: string; className: string; label?: boolean }) {
+  const { isSignedIn, user } = useUser();
+  const name = user?.fullName || user?.primaryEmailAddress?.emailAddress || "";
+  const signIn = path.startsWith("/sign-in") || path.startsWith("/sign-up");
+  const href = isSignedIn ? "/account" : signIn ? path : `/sign-in?redirect_url=${encodeURIComponent(path)}`;
+  const text = isSignedIn ? "My account" : "Sign in";
+  return (
+    <Link href={href} className={className + (isSignedIn ? " in" : "") + (path === "/account" ? " on" : "")} aria-label={isSignedIn ? `My account (${name})` : "Sign in"} title={text} onClick={popIcon}>
+      <UserIcon />{label ? <span>{text}</span> : null}
+    </Link>
+  );
+}
 
 export function Brand() {
   return (
@@ -76,12 +105,14 @@ export default function SiteHeader() {
           {/* phone menu only (v5.17): Cart and Book move from the header bar into the menu */}
           <div className="nav-extra">
             <Link href="/book" className="btn btn-lime no-edge">Book Now</Link>
+            <AcctLink path={path} className="nav-acct" />
             <Link href="/cart" className={"nav-cart" + (path === "/cart" ? " on" : "")} aria-label={`Cart, ${cartCount} item${cartCount === 1 ? "" : "s"}`}>
               <CartIcon />{cartCount ? <span className="cart-count tabnum" aria-hidden="true">{cartCount}</span> : null}
             </Link>
           </div>
         </nav>
         <div className="head-actions">
+          <AcctLink path={path} className="acct-btn" />
           <Link href="/cart" className="cart-btn" aria-label={`Cart, ${cartCount} item${cartCount === 1 ? "" : "s"}`}>
             <CartIcon />
             <span className="cart-count tabnum" data-n={cartCount}>{cartCount}</span>

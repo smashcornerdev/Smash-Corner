@@ -7,13 +7,15 @@ import { BRANCH_ID, CLOSE_HOUR, CLOSURE_CATEGORIES, OPEN_HOUR, RENT_ITEM } from 
 import { db, must } from "@/lib/supabase";
 import { logAction } from "@/lib/log";
 import { receiptUrl, uploadQr } from "@/lib/storage";
-import { hourTs } from "@/lib/time";
+import { hourTs, isDayKey } from "@/lib/time";
+import { normCode } from "@/lib/promo";
 import { FlowError, approve, cancel, edit, reject } from "@/lib/flows/bookings";
 import { approveReg, cancelClass, rejectReg } from "@/lib/flows/classes";
 import { applyClosure, type ClosureDraft } from "@/lib/flows/closures";
 import { approveEntry, declineEntry, notifyWaitlist, processSlot } from "@/lib/flows/waitlist";
 import { dayStates } from "@/lib/availability";
 import { normPhone } from "@/lib/blacklist";
+import { ensureLogin } from "@/lib/adminLogins";
 import type { WaitlistEntry } from "@/lib/types";
 
 /* All admin mutations. Each one re-checks the signed-in admin (and role) on the server (spec §7 Access). */
@@ -351,5 +353,154 @@ export async function blacklistAction(fd: FormData) {
     const who = name || email || phone;
     await logAction(a, "Added to blacklist", who, [phone, email, note].filter(Boolean).join(" · "));
     return `${who} added to the blacklist.`;
+  });
+}
+
+/* Management → Promo Codes (super-admins, spec §21.4): create / edit a code, pause or resume it, delete it (its uses are kept) */
+export async function promoAction(fd: FormData) {
+  const a = await assertAdmin({ superOnly: true });
+  return act("/admin/promo-codes", async () => {
+    const id = s(fd, "id"), op = s(fd, "op");
+    const cur = id ? (must(await db().from("promo_codes").select("code, active").eq("id", id).eq("branch_id", BRANCH_ID).eq("deleted", false).single()) as { code: string; active: boolean }) : null;
+    if (op === "toggle" && cur) {
+      must(await db().from("promo_codes").update({ active: !cur.active, updated_at: new Date().toISOString() }).eq("id", id));
+      await logAction(a, cur.active ? "Promo code paused" : "Promo code resumed", cur.code);
+      return `${cur.code} ${cur.active ? "paused. Customers can't use it until you resume it." : "resumed."}`;
+    }
+    if (op === "delete" && cur) {
+      must(await db().from("promo_codes").update({ deleted: true, active: false, updated_at: new Date().toISOString() }).eq("id", id));
+      await logAction(a, "Promo code deleted", cur.code);
+      return `${cur.code} deleted. Bookings that already used it keep their discount.`;
+    }
+
+    const int = (k: string) => { const v = s(fd, k); return v === "" ? null : Number(v); };
+    const code = normCode(s(fd, "code"));
+    if (!/^[A-Z0-9-]{3,20}$/.test(code)) throw new FlowError("The code needs 3 to 20 letters, numbers or dashes.");
+    const kind = s(fd, "kind") === "amount" ? "amount" : "percent";
+    const value = int("value");
+    if (!value || !Number.isInteger(value) || value < 1) throw new FlowError("Enter the discount as a whole number.");
+    if (kind === "percent" && value > 100) throw new FlowError("A percent discount can be at most 100%.");
+    const maxDisc = kind === "percent" ? int("max_discount") : null;
+    if (maxDisc !== null && !(Number.isInteger(maxDisc) && maxDisc >= 1)) throw new FlowError("Enter the maximum discount as a whole peso amount, or leave it blank.");
+    const appliesTo = ["court", "class", "both"].includes(s(fd, "applies_to")) ? s(fd, "applies_to") : "both";
+    const audience = s(fd, "audience") === "accounts" ? "accounts" : "everyone";
+    const dayList = [...new Set(fd.getAll("day").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
+    if (!dayList.length) throw new FlowError("Choose at least one day the code can be used.");
+    const minSpend = int("min_spend");
+    if (minSpend !== null && !(Number.isInteger(minSpend) && minSpend >= 1)) throw new FlowError("Enter the minimum spend as a whole peso amount, or leave it blank.");
+    const startsOn = s(fd, "starts_on"), endsOn = s(fd, "ends_on") || null;
+    if (!isDayKey(startsOn)) throw new FlowError("Choose the date the code starts.");
+    if (endsOn && (!isDayKey(endsOn) || endsOn < startsOn)) throw new FlowError("The end date must be on or after the start date.");
+    const maxUses = s(fd, "unlimited") === "on" ? null : int("max_uses");
+    if (maxUses !== null && !(Number.isInteger(maxUses) && maxUses >= 1)) throw new FlowError("Enter how many times the code can be used, or tick Unlimited.");
+    if (maxUses === null && s(fd, "unlimited") !== "on") throw new FlowError("Enter how many times the code can be used, or tick Unlimited.");
+    const perCustomer = int("per_customer") ?? 1;
+    if (!(Number.isInteger(perCustomer) && perCustomer >= 1 && perCustomer <= 99)) throw new FlowError("Uses per customer must be from 1 to 99.");
+    const label = s(fd, "label").slice(0, 60);
+
+    const dup = (await db().from("promo_codes").select("id").eq("branch_id", BRANCH_ID).eq("code", code).eq("deleted", false).neq("id", id || "00000000-0000-0000-0000-000000000000").maybeSingle()).data;
+    if (dup) throw new FlowError(`There is already a code called ${code}.`);
+    const row = {
+      code, label, kind, value, max_discount: maxDisc, applies_to: appliesTo, audience, days: dayList.length === 7 ? null : dayList,
+      min_spend: minSpend, starts_on: startsOn, ends_on: endsOn, max_uses: maxUses, per_customer: perCustomer, active: s(fd, "active") === "on",
+      updated_at: new Date().toISOString(),
+    };
+    if (cur) {
+      must(await db().from("promo_codes").update(row).eq("id", id));
+      await logAction(a, "Promo code edited", code, cur.code !== code ? `Was ${cur.code}` : "");
+      return `${code} saved.`;
+    }
+    must(await db().from("promo_codes").insert({ ...row, branch_id: BRANCH_ID, created_by: a.name }));
+    await logAction(a, "Promo code created", code, label);
+    return `${code} created.`;
+  });
+}
+
+/* Management → Loyalty Rewards (super-admins, spec §21.3): create / edit a reward, pause or resume it, delete it (its uses are kept) */
+export async function rewardAction(fd: FormData) {
+  const a = await assertAdmin({ superOnly: true });
+  return act("/admin/loyalty-rewards", async () => {
+    const id = s(fd, "id"), op = s(fd, "op");
+    const cur = id ? (must(await db().from("loyalty_rewards").select("label, active").eq("id", id).eq("branch_id", BRANCH_ID).eq("deleted", false).single()) as { label: string; active: boolean }) : null;
+    if (op === "toggle" && cur) {
+      must(await db().from("loyalty_rewards").update({ active: !cur.active, updated_at: new Date().toISOString() }).eq("id", id));
+      await logAction(a, cur.active ? "Loyalty reward paused" : "Loyalty reward resumed", cur.label);
+      return `${cur.label} ${cur.active ? "paused. Customers can't earn or use it until you resume it." : "resumed."}`;
+    }
+    if (op === "delete" && cur) {
+      must(await db().from("loyalty_rewards").update({ deleted: true, active: false, updated_at: new Date().toISOString() }).eq("id", id));
+      await logAction(a, "Loyalty reward deleted", cur.label);
+      return `${cur.label} deleted. Bookings that already used it keep their discount.`;
+    }
+
+    const int = (k: string) => { const v = s(fd, k); return v === "" ? null : Number(v); };
+    const label = s(fd, "label").slice(0, 60);
+    if (!label) throw new FlowError("Enter a name for the reward.");
+    const needed = int("bookings_needed");
+    if (!(needed !== null && Number.isInteger(needed) && needed >= 1 && needed <= 500)) throw new FlowError("Completed bookings needed must be a whole number from 1 to 500.");
+    const kind = (["hours", "percent", "amount", "equipment"] as const).find((k) => k === s(fd, "kind")) ?? "hours";
+    const value = kind === "equipment" ? null : int("value");
+    if (kind !== "equipment" && !(value !== null && Number.isInteger(value) && value >= 1)) throw new FlowError("Enter the value as a whole number.");
+    if (kind === "percent" && value! > 100) throw new FlowError("A percent discount can be at most 100%.");
+    if (kind === "hours" && value! > 15) throw new FlowError("Free court hours can be at most 15.");
+    const maxDisc = kind === "percent" ? int("max_discount") : null;
+    if (maxDisc !== null && !(Number.isInteger(maxDisc) && maxDisc >= 1)) throw new FlowError("Enter the maximum discount as a whole peso amount, or leave it blank.");
+    const row = { label, bookings_needed: needed, kind, value, max_discount: maxDisc, repeats: s(fd, "repeats") === "on", active: s(fd, "active") === "on", updated_at: new Date().toISOString() };
+    if (cur) {
+      must(await db().from("loyalty_rewards").update(row).eq("id", id));
+      await logAction(a, "Loyalty reward edited", label, cur.label !== label ? `Was ${cur.label}` : "");
+      return `${label} saved.`;
+    }
+    must(await db().from("loyalty_rewards").insert({ ...row, branch_id: BRANCH_ID, created_by: a.name }));
+    await logAction(a, "Loyalty reward created", label);
+    return `${label} created.`;
+  });
+}
+
+/* Admin → Admin Accounts (super-admins, spec §7 Access): add an admin (name, email, role) and the site creates their login, so
+   they just sign in with a code sent to their email; remove an admin; or create the login for an admin added before this. */
+export async function adminAccountAction(fd: FormData) {
+  const a = await assertAdmin({ superOnly: true });
+  return act("/admin/admins", async () => {
+    type Row = { email: string; name: string; role: string };
+    const list = must(await db().from("admins").select("email, name, role")) as Row[];
+
+    const remove = s(fd, "remove").toLowerCase();
+    if (remove) {
+      const x = list.find((r) => r.email === remove);
+      if (!x) throw new FlowError("That admin isn't on the list.");
+      if (x.email === a.email) throw new FlowError("You can't remove yourself. Ask another super-admin.");
+      if (x.role === "super_admin" && list.filter((r) => r.role === "super_admin").length <= 1) throw new FlowError("There must be at least one super-admin.");
+      must(await db().from("admins").delete().eq("email", x.email));
+      await logAction(a, "Admin removed", x.email, x.name);
+      return `${x.name} removed. They can no longer open the console.`;
+    }
+
+    const login = s(fd, "login").toLowerCase();
+    if (login) {
+      const x = list.find((r) => r.email === login);
+      if (!x) throw new FlowError("That admin isn't on the list.");
+      const made = await ensureLogin(x.email, x.name);
+      if (made) await logAction(a, "Admin login created", x.email, x.name);
+      return made ? `Login created for ${x.name}. They can sign in with a code sent to ${x.email}.` : `${x.name} already has a login.`;
+    }
+
+    const name = s(fd, "name").replace(/\s+/g, " "), email = s(fd, "email").toLowerCase(), role = s(fd, "role");
+    if (!name) throw new FlowError("Enter the admin's name.");
+    if (name.length > 120 || email.length > 200) throw new FlowError("One of the details is too long.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new FlowError("Check the email address.");
+    if (role !== "admin" && role !== "super_admin") throw new FlowError("Choose a role.");
+    if (list.some((r) => r.email === email)) throw new FlowError(`${email} is already an admin.`);
+    must(await db().from("admins").insert({ email, name, role }));
+    const label = role === "super_admin" ? "Super-admin" : "Admin";
+    try {
+      await ensureLogin(email, name);
+    } catch (e) {
+      console.error(e);
+      await logAction(a, "Admin added", email, `${name} · ${label} · login not created`);
+      throw new FlowError(`${name} was added, but their login couldn't be created. Try "Create login" on their row.`);
+    }
+    await logAction(a, "Admin added", email, `${name} · ${label}`);
+    return `${name} added as ${label.toLowerCase()}. They can sign in at /admin/sign-in with a code sent to ${email}.`;
   });
 }

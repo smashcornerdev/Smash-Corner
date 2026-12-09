@@ -3,14 +3,23 @@ import Link from "next/link";
 import RequestForm from "@/components/book/RequestForm";
 import { PageTop } from "@/components/ui";
 import { cartLines } from "@/lib/flows/cartview";
-import { peso } from "@/lib/format";
 import { sessionId } from "@/lib/session";
-import { fmtDate, fmtRange } from "@/lib/time";
+import { getCustomer } from "@/lib/customer";
+import { customerLoyalty, getRewards } from "@/lib/loyalty";
+import { progressLine } from "@/lib/loyaltyText";
+import type { CheckoutLoyalty } from "@/components/book/RewardPicker";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Booking Request", robots: { index: false } };
 
-/* Checkout step 1 (spec §6 Send request): nothing is paid until an admin approves the request */
+/* Checkout step 1 (spec §6 Send request): nothing is paid until an admin approves the request. Loyalty rewards (spec §21.3):
+   a signed-in customer's rewards and progress; guests see a Sign in note while any reward is active. */
+async function checkoutLoyalty(): Promise<CheckoutLoyalty> {
+  const c = await getCustomer();
+  if (!c) return (await getRewards({ activeOnly: true })).length ? { signedIn: false, rewards: [], progress: "" } : null;
+  const l = await customerLoyalty(c.user_id);
+  return l.rewards.length ? { signedIn: true, rewards: l.rewards, progress: progressLine(l) } : null;
+}
 export default async function RequestPage() {
   const lines = await cartLines(await sessionId());
   if (!lines.length) {
@@ -21,19 +30,13 @@ export default async function RequestPage() {
       </>
     );
   }
-  const total = lines.reduce((a, l) => a + l.total, 0);
+  const loyalty = await checkoutLoyalty();
   return (
     <>
       <PageTop eyebrow="Booking request" title="Send your booking request" lead="No payment yet. An admin reviews your request first. Once it's approved, we email you the payment details and you have 24 hours to pay." />
       <section className="wrap" style={{ paddingBlock: "24px 60px" }}>
         <div className="book-grid">
-          <RequestForm free={total <= 0} />
-          <aside className="summary">
-            <h4>Requesting</h4>
-            {lines.map((l) => <div className="line" key={l.id}><span>{l.court}<br /><small>{fmtDate(l.date)} · {fmtRange(l.hours)}</small></span><span className="tabnum">{peso(l.total)}</span></div>)}
-            <div className="line total"><span>Total</span><span className="tabnum">{peso(total)}</span></div>
-            {total > 0 ? <p className="muted" style={{ fontSize: ".78rem" }}>You pay this after your request is approved.</p> : null}
-          </aside>
+          <RequestForm lines={lines.map((l) => ({ id: l.id, court: l.court, date: l.date, hours: l.hours, total: l.total }))} loyalty={loyalty} />
         </div>
       </section>
     </>

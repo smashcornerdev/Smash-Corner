@@ -1,7 +1,11 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { registerClassAction } from "@/app/actions/booking";
+import { checkClassPromoAction, registerClassAction } from "@/app/actions/booking";
+import PromoBox from "@/components/book/PromoBox";
+import type { AppliedPromo } from "@/lib/promoText";
+import AcctNote from "@/components/account/AcctNote";
+import { useProfile } from "@/components/account/useProfile";
 import { peso, validEmail, validPhone } from "@/lib/format";
 import { fmtDateLong, fmtH, fmtTs, parseKey } from "@/lib/time";
 import SummaryLines from "@/components/book/SummaryLines";
@@ -18,16 +22,18 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export default function ClassRegistration({ classes: initial }: { classes?: BookableClass[] }) {
   const [classes, setClasses] = useState<BookableClass[] | null>(initial ?? null);
   const [failed, setFailed] = useState(false);
+  const load = () => fetch("/api/classes", { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setClasses(d.classes));
   useEffect(() => {
     if (initial) return;
-    fetch("/api/classes", { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => setClasses(d.classes)).catch(() => setFailed(true));
+    load().catch(() => setFailed(true));
   }, [initial]);
   if (failed) return <div className="panel" style={{ marginBottom: 60 }}><p className="muted">Could not load classes. Please refresh the page.</p></div>;
   if (!classes) return <ClassSkel />; // skeleton while the first-click fetch runs (v6.04)
-  return <ClassForm classes={classes} />;
+  // "Register someone else" reloads the list so slots and rentals left are current (keeps the old list if the reload fails)
+  return <ClassForm classes={classes} reload={() => { load().catch(() => {}); }} />;
 }
 
-function ClassForm({ classes }: { classes: BookableClass[] }) {
+function ClassForm({ classes, reload }: { classes: BookableClass[]; reload: () => void }) {
   const open = classes.filter((c) => !c.full);
   const [sel, setSel] = useState<string | null>(open.length === 1 ? open[0].id : null);
   const [rent, setRent] = useState<"yes" | "no" | null>(null);
@@ -36,8 +42,15 @@ function ClassForm({ classes }: { classes: BookableClass[] }) {
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [formErr, setFormErr] = useState("");
   const [done, setDone] = useState<{ ref: string; email: string; k: BookableClass } | null>(null);
+  const [promo, setPromo] = useState<AppliedPromo | null>(null); // spec §21.4; taken off when the class or rental choice changes
+  const [promoErr, setPromoErr] = useState("");
   const [pending, start] = useTransition();
   const k = classes.find((c) => c.id === sel && !c.full) ?? null;
+  // signed in (spec §21.1): name, email and number come from the account
+  const prof = useProfile();
+  useEffect(() => {
+    if (prof?.signedIn) setF((x) => ({ ...x, name: x.name || prof.name || "", email: prof.email || x.email, phone: prof.phone || x.phone }));
+  }, [prof]);
 
   if (!classes.length) {
     return (
@@ -57,11 +70,12 @@ function ClassForm({ classes }: { classes: BookableClass[] }) {
         <div className="refs"><span className="ref">{done.ref}</span></div>
         <p className="lead">Your registration for <b>{done.k.title}</b> ({fmtDateLong(done.k.date)}, {fmtH(done.k.start)} – {fmtH(done.k.end)}) is <span className="pill pending">Pending</span>. An admin will review it and email you at <b>{done.email}</b> with the payment details once it is approved. You will then have <b>24 hours</b> to pay to keep your slot.</p>
         <div className="banner">To cancel your registration, <Link href="/contact">contact us</Link>. Online cancellation is not available.</div>
-        <div className="row"><button className="btn btn-ghost" onClick={() => { setDone(null); setF({ ...f, name: "", nickname: "", age: "" }); setAgree(false); }}>Register someone else</button></div>
+        <div className="row"><button className="btn btn-ghost" onClick={() => { setDone(null); setF({ ...f, name: "", nickname: "", age: "" }); setAgree(false); setRent(null); setPromo(null); reload(); }}>Register someone else</button></div>
       </div>
     );
   }
-  const total = k ? k.fee + (rent === "yes" && k.rentalFee != null ? k.rentalFee : 0) : 0;
+  const sub = k ? k.fee + (rent === "yes" && k.rentalFee != null ? k.rentalFee : 0) : 0;
+  const total = Math.max(0, sub - (promo?.discount ?? 0));
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!k) return;
@@ -77,8 +91,9 @@ function ClassForm({ classes }: { classes: BookableClass[] }) {
     setErrs(er); setFormErr("");
     if (Object.keys(er).length) return;
     start(async () => {
-      const r = await registerClassAction({ classId: k.id, name: f.name.trim(), nickname: f.nickname.trim(), age, email: f.email.trim(), phone: f.phone.trim(), rent: rent === "yes" });
-      if (!r.ok) setFormErr(r.error ?? "Something went wrong.");
+      const r = await registerClassAction({ classId: k.id, name: f.name.trim(), nickname: f.nickname.trim(), age, email: f.email.trim(), phone: f.phone.trim(), rent: rent === "yes", promo: promo?.code });
+      if (r.promoBad) { setPromo(null); setPromoErr(r.error ?? ""); }
+      else if (!r.ok) setFormErr(r.error ?? "Something went wrong.");
       else { setDone({ ref: r.ref!, email: r.email!, k }); window.scrollTo(0, 0); }
     });
   };
@@ -94,7 +109,7 @@ function ClassForm({ classes }: { classes: BookableClass[] }) {
             {classes.map((c) => {
               const d = parseKey(c.date);
               return (
-                <button key={c.id} type="button" className={"cls-card" + (sel === c.id ? " sel" : "")} disabled={c.full} aria-pressed={sel === c.id} onClick={() => { setSel(c.id); setRent(null); }}>
+                <button key={c.id} type="button" className={"cls-card" + (sel === c.id ? " sel" : "")} disabled={c.full} aria-pressed={sel === c.id} onClick={() => { setSel(c.id); setRent(null); setPromo(null); }}>
                   <span className="cls-date clip"><small>{MONTHS[d.m - 1]}</small><b>{d.d}</b></span>
                   <span className="stack" style={{ gap: 4, minWidth: 0 }}>
                     <span className="cls-t">{c.title}</span>
@@ -110,6 +125,7 @@ function ClassForm({ classes }: { classes: BookableClass[] }) {
         {k ? (
           <form className="panel" onSubmit={submit} noValidate>
             <h2 style={{ fontSize: "1.3rem" }}>Your details</h2>
+            <AcctNote p={prof} />
             <p className="muted" style={{ fontSize: ".88rem", marginTop: -8 }}>Registering for <b style={{ color: "var(--fg)" }}>{k.title}</b>. One registration per participant.</p>
             <div className="form-grid">
               {inp("name", "Full name", { autoComplete: "name" })}
@@ -123,12 +139,19 @@ function ClassForm({ classes }: { classes: BookableClass[] }) {
                 <legend style={{ fontWeight: 600, marginBottom: 6 }}>Rent a {k.rentalItem.toLowerCase()}?</legend>
                 <p className="muted" style={{ fontSize: ".86rem", marginBottom: 10 }}>{peso(k.rentalFee)} for the whole class · {k.rentalLeft ? `${k.rentalLeft} left` : "none left, please bring your own"}</p>
                 <div className="seg">
-                  <label><input type="radio" name="rRent" checked={rent === "yes"} disabled={!k.rentalLeft} onChange={() => setRent("yes")} /> Yes, rent one</label>
-                  <label><input type="radio" name="rRent" checked={rent === "no"} onChange={() => setRent("no")} /> No, I will bring my own</label>
+                  <label><input type="radio" name="rRent" checked={rent === "yes"} disabled={!k.rentalLeft} onChange={() => { setRent("yes"); setPromo(null); }} /> Yes, rent one</label>
+                  <label><input type="radio" name="rRent" checked={rent === "no"} onChange={() => { setRent("no"); setPromo(null); }} /> No, I will bring my own</label>
                 </div>
                 {errs.rent ? <em className="err">{errs.rent}</em> : null}
               </fieldset>
             ) : <div className="banner">This class has no {k.rentalItem.toLowerCase()} rentals. Please bring your own.</div>}
+            {sub > 0 ? (
+              <div className="stack" style={{ gap: 6 }}>
+                <span style={{ fontWeight: 600 }}>Promo code <small className="muted" style={{ fontWeight: 400 }}>(optional)</small></span>
+                <PromoBox applied={promo} error={promoErr} onChange={(p) => { setPromo(p); setPromoErr(""); }}
+                  check={(code) => checkClassPromoAction({ classId: k.id, email: f.email.trim(), rent: rent === "yes", code })} />
+              </div>
+            ) : null}
             <div className="banner" style={{ fontSize: ".88rem" }}>No payment yet. Once an admin approves your registration, we email you the payment details and you have 24 hours to pay.</div>
             <div className="stack" style={{ gap: 6 }}>
               <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>I agree to the <Link href="/policy">Booking & Refund Policy</Link>.</span></label>
@@ -150,6 +173,7 @@ function ClassForm({ classes }: { classes: BookableClass[] }) {
               { k: "time", label: "Time", value: `${fmtH(k.start)} – ${fmtH(k.end)}` },
               { k: "fee", label: "Class fee", value: peso(k.fee), valueCls: "tabnum" },
               ...(rent === "yes" && k.rentalFee != null ? [{ k: "rental", label: `1 × ${k.rentalItem} rental`, value: peso(k.rentalFee), valueCls: "tabnum" }] : []),
+              ...(promo ? [{ k: "promo", label: <>Promo <b className="promo-code">{promo.code}</b></>, value: "−" + peso(promo.discount), valueCls: "tabnum lime" }] : []),
               { k: "total", label: "Total", value: peso(total), cls: "total", valueCls: "tabnum" },
             ]} />
             <p className="muted" style={{ fontSize: ".78rem" }}>Register by {fmtTs(k.deadline)}. No payment yet: you pay within 24 hours after an admin approves your registration, and your slot is confirmed once your payment is verified.</p>

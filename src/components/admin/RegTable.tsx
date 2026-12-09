@@ -23,7 +23,7 @@ export function RegTable({ regs, classes, back, showClass = true, tools }: { reg
         <small key="c">{r.email}<br />{r.phone}</small>,
         <small key="rent">{r.rent ? "1 rental" : "None"}</small>,
         <Fragment key="m">{r.method_name ?? "Not paid yet"}<br /><small className="muted">{r.status === "awaiting" && r.pay_due_at ? `Due ${fmtTs(r.pay_due_at)}` : r.pay_ref ?? ""}</small></Fragment>,
-        peso(r.total),
+        r.promo_code ? <Fragment key="t">{peso(r.total)}<br /><small className="muted">{r.promo_code} −{peso(r.discount ?? 0)}</small></Fragment> : peso(r.total),
         hist ? <small key="s" style={{ maxWidth: 220, display: "block" }}>{r.reason || "—"}{r.refund_pct != null ? <><br />Refund: {r.refund_pct}%</> : null}</small>
           : <Fragment key="s"><Pill s={r.status} /><br /><small className="muted">{ago(r.created_at)}</small></Fragment>,
         <div className="acts" key="a">

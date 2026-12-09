@@ -1,6 +1,6 @@
 /* End-to-end check against the real Supabase project (emails print to the console unless RESEND_API_KEY is set).
    npm run test:e2e  — creates test rows (e2e.test@example.com) and deletes them at the end. */
-import { db } from "@/lib/supabase";
+import { db, must } from "@/lib/supabase";
 import { addDaysKey, todayKey } from "@/lib/time";
 import { dayStates } from "@/lib/availability";
 import { addToCart, approve, edit, getCart, orderBookings, reject, submitPayment, submitRequest } from "@/lib/flows/bookings";
@@ -20,25 +20,40 @@ const EMAIL = "e2e.test@example.com", WAIT = "e2e.wait@example.com";
 let fails = 0;
 const ok = (c: unknown, m: string) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; };
 const status = async (ids: string[]) => ((await db().from("bookings").select("status").in("id", ids)).data ?? []).map((r) => r.status as string);
+/* pay with whichever method customers can currently choose (admins rename, hide and delete methods), not a fixed name */
+const shownMethod = async () => {
+  const m = (await db().from("payment_methods").select("id, name").eq("active", true).eq("deleted", false).order("sort_order").limit(1).maybeSingle()).data;
+  if (!m) throw new Error("No payment method is shown to customers. Show one in Admin → Management → Payment methods, then run again.");
+  return m.id as string;
+};
 const receipt = () => new File([new Uint8Array([0x25, 0x50, 0x44, 0x46])], "receipt.pdf", { type: "application/pdf" });
 
 /* also removes browser-test data (Playwright CLI runs book with e2e.ui.*@example.com) */
 export async function cleanup() {
-  const orders = ((await db().from("orders").select("id").or(`email.in.(${EMAIL},${WAIT}),email.like.e2e.ui.%@example.com`)).data ?? []).map((o) => o.id);
-  const bookings = ((await db().from("bookings").select("id, ref").in("order_id", orders.length ? orders : ["00000000-0000-0000-0000-000000000000"])).data ?? []);
-  const proofs = ((await db().from("orders").select("proof_path").in("id", orders.length ? orders : ["00000000-0000-0000-0000-000000000000"])).data ?? []).map((o) => o.proof_path).filter(Boolean);
-  const classes = ((await db().from("classes").select("id").like("title", "E2E %")).data ?? []).map((k) => k.id);
-  const regs = ((await db().from("class_registrations").select("id, ref, proof_path").or(`class_id.in.(${classes.length ? classes : ["00000000-0000-0000-0000-000000000000"]}),email.like.e2e.ui.%@example.com`)).data ?? []);
-  if (proofs.length || regs.some((r) => r.proof_path)) await db().storage.from("receipts").remove([...proofs, ...regs.map((r) => r.proof_path).filter(Boolean)] as string[]);
-  await db().from("holds").delete().like("session_id", "e2e-%");
-  await db().from("waitlist").delete().in("email", [EMAIL, WAIT]);
-  await db().from("waitlist").delete().like("email", "e2e.ui.%@example.com");
-  if (bookings.length) await db().from("bookings").delete().in("id", bookings.map((b) => b.id));
-  if (orders.length) await db().from("orders").delete().in("id", orders);
-  if (regs.length) await db().from("class_registrations").delete().in("id", regs.map((r) => r.id));
-  if (classes.length) { await db().from("class_registrations").delete().in("class_id", classes); await db().from("classes").delete().in("id", classes); }
-  await db().from("activity_log").delete().in("ref", [...bookings.map((b) => b.ref), ...regs.map((r) => r.ref), "E2E Clinic"]);
-  await db().from("activity_log").delete().eq("admin_name", "Admin One (e2e)");
+  const NONE = ["00000000-0000-0000-0000-000000000000"];
+  const ids = <T extends { id: string }>(rows: T[]) => (rows.length ? rows.map((r) => r.id) : NONE);
+  const orderRows = must(await db().from("orders").select("id, proof_path").or(`email.in.(${EMAIL},${WAIT}),email.like.e2e.ui.%@example.com`)) as { id: string; proof_path: string | null }[];
+  const orders = ids(orderRows);
+  const bookings = must(await db().from("bookings").select("id, ref").in("order_id", orders)) as { id: string; ref: string }[];
+  const classes = (must(await db().from("classes").select("id").like("title", "E2E %")) as { id: string }[]).map((k) => k.id);
+  const regs = must(await db().from("class_registrations").select("id, ref, proof_path").or(`class_id.in.(${classes.length ? classes : NONE}),email.like.e2e.ui.%@example.com`)) as { id: string; ref: string; proof_path: string | null }[];
+  const files = [...orderRows.map((o) => o.proof_path), ...regs.map((r) => r.proof_path)].filter(Boolean) as string[];
+  if (files.length) { const { error } = await db().storage.from("receipts").remove(files); if (error) throw error; }
+  must(await db().from("holds").delete().like("session_id", "e2e-%"));
+  must(await db().from("waitlist").delete().in("email", [EMAIL, WAIT]));
+  must(await db().from("waitlist").delete().like("email", "e2e.ui.%@example.com"));
+  // promo / reward uses point at orders and registrations (no cascade), so they go first; also uses reserved but never
+  // linked to an order (the request failed after the code was reserved)
+  must(await db().from("promo_redemptions").delete().in("order_id", orders));
+  must(await db().from("promo_redemptions").delete().in("reg_id", ids(regs)));
+  must(await db().from("promo_redemptions").delete().is("order_id", null).is("reg_id", null).or(`email.in.(${EMAIL},${WAIT}),email.like.e2e.ui.%@example.com`));
+  must(await db().from("reward_redemptions").delete().in("order_id", orders));
+  if (bookings.length) must(await db().from("bookings").delete().in("id", bookings.map((b) => b.id)));
+  if (orderRows.length) must(await db().from("orders").delete().in("id", orders));
+  if (regs.length) must(await db().from("class_registrations").delete().in("id", regs.map((r) => r.id)));
+  if (classes.length) { must(await db().from("class_registrations").delete().in("class_id", classes)); must(await db().from("classes").delete().in("id", classes)); }
+  must(await db().from("activity_log").delete().in("ref", [...bookings.map((b) => b.ref), ...regs.map((r) => r.ref), "E2E Clinic"]));
+  must(await db().from("activity_log").delete().eq("admin_name", "Admin One (e2e)"));
 }
 
 async function main() {
@@ -66,7 +81,7 @@ async function main() {
   console.log("  " + await approve(admin, ids[0]));
   const order = (await db().from("orders").select("*").eq("id", orderId).single()).data;
   ok((await status(ids))[0] === "awaiting" && order.pay_due_at, "approved: awaiting payment with a 24-hour deadline");
-  await submitPayment(orderId, (await db().from("payment_methods").select("id").eq("name", "GCash").single()).data!.id, "9988 7766", receipt());
+  await submitPayment(orderId, await shownMethod(), "9988 7766", receipt());
   ok((await status(ids))[0] === "verify", "customer paid with proof uploaded to the private bucket: verifying payment");
   console.log("  " + await approve(admin, ids[0]));
   ok((await status(ids))[0] === "approved", "payment confirmed: booking approved");
@@ -106,7 +121,7 @@ async function main() {
   const reg = await register({ classId: k.id, name: "E2E Kid", nickname: "Kiddo", age: 11, email: EMAIL, phone: "0917 123 4567", rent: true });
   ok(reg.status === "pending" && reg.total === 650 && reg.ref.startsWith("CL-"), `class registration ${reg.ref} pending, ₱650 with rental`);
   await approveReg(admin, reg.id);
-  await submitClassPayment(reg.id, (await db().from("payment_methods").select("id").eq("name", "Maya").single()).data!.id, "5555 1111", receipt());
+  await submitClassPayment(reg.id, await shownMethod(), "5555 1111", receipt());
   await approveReg(admin, reg.id);
   ok((await db().from("class_registrations").select("status").eq("id", reg.id).single()).data!.status === "approved", "class payment confirmed: registration approved");
   ok((await dayStates("t1", k.date, null))[9] === "class", "the class blocks court bookings at its time");

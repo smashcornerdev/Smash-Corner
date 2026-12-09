@@ -58,7 +58,7 @@ export function BookingTable({ list, courts, hist, view = viewPage, tools }: { l
     cells: [
       <Fragment key="ref"><b>{b.ref}</b>{b.edited ? <><br /><span className="pill edited" style={{ marginTop: 4 }}>edited</span></> : null}</Fragment>,
       <Fragment key="cust">{b.name}<br /><small className="muted">{b.email}</small></Fragment>,
-      <Fragment key="court">{cname(courts, b.court_id)}<br /><small className="muted">{b.players} players</small></Fragment>,
+      <Fragment key="court">{cname(courts, b.court_id)}<br /><small className="muted">{b.players} {b.players === 1 ? "player" : "players"}</small></Fragment>,
       <Fragment key="date">{fmtDate(b.date)}<br /><small className="muted">{fmtRange(b.hours)}</small></Fragment>,
       peso(b.total),
       hist ? <small key="status" style={{ maxWidth: 260, display: "block" }}>{b.reason}{b.refund_pct != null ? <><br />Refund: {b.refund_pct}%</> : null}</small>

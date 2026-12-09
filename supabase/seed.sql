@@ -23,8 +23,8 @@ insert into payment_methods (name, details, sort_order) values
   ('GCash', E'Account name: Smash Corner QC (dummy)\nNumber: 0917-000-0000\nE-wallet · scan the QR code', 3),
   ('Maya',  E'Account name: Smash Corner QC (dummy)\nNumber: 0918-000-0000\nE-wallet · scan the QR code', 4);
 
--- The 5 admin emails (§7 Access): 2 super-admins + 3 admins. Placeholders until the real ones are supplied.
--- Spec plans 2 super-admins + 3 admins; add the other 4 when their emails are known
--- (each also needs a Clerk invitation, see README → Clerk).
+-- The admin list (§7 Access): one super-admin for now. Nobody can sign up as an admin; more admins are added by a
+-- super-admin on Admin → Admin Accounts, which also creates their login. After seeding, run `npm run clerk:admins`
+-- to create this login in Clerk.
 insert into admins (email, name, role) values
   ('smashcorner.dev@gmail.com', 'Smash Corner Admin', 'super_admin');

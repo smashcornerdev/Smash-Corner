@@ -1,0 +1,119 @@
+- generic [active] [ref=f62e1]:
+  - link "Skip to content" [ref=f62e21] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=f62e22]:
+    - generic [ref=f62e23]:
+      - link "Smash Corner home" [ref=f62e24] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f62e26]: SMASHCORNER
+      - navigation "Main" [ref=f62e27]:
+        - link "Home" [ref=f62e28] [cursor=pointer]:
+          - /url: /
+        - link "Courts" [ref=f62e29] [cursor=pointer]:
+          - /url: /courts
+        - link "Gallery" [ref=f62e30] [cursor=pointer]:
+          - /url: /gallery
+        - link "Programs & Events" [ref=f62e31] [cursor=pointer]:
+          - /url: /programs
+        - link "Contact" [ref=f62e32] [cursor=pointer]:
+          - /url: /contact
+      - generic [ref=f62e33]:
+        - link "Sign in" [ref=f62e34] [cursor=pointer]:
+          - /url: /sign-in?redirect_url=%2F
+        - link "Cart, 0 items" [ref=f62e38] [cursor=pointer]:
+          - /url: /cart
+        - link "Book Now" [ref=f62e42] [cursor=pointer]:
+          - /url: /book
+  - main [ref=f62e43]:
+    - generic [ref=f62e46]:
+      - heading "It all begins with a ball. Life’s a court. Play it. Play it." [level=1] [ref=f62e47]:
+        - generic [ref=f62e48]: It all begins with a ball.
+        - generic [ref=f62e49]: Life’s a court.
+        - generic [ref=f62e50]: Play it. Play it.
+      - generic [ref=f62e51]:
+        - paragraph [ref=f62e52]: Tennis and pickleball courts in Quezon City. Book in under a minute.
+        - form "Check court availability" [ref=f62e53]:
+          - group "Sport" [ref=f62e54]:
+            - generic [ref=f62e56] [cursor=pointer]:
+              - radio "Tennis" [checked] [ref=f62e57]
+              - generic [ref=f62e58]: Tennis
+            - generic [ref=f62e62] [cursor=pointer]:
+              - radio "Pickleball" [ref=f62e63]
+              - generic [ref=f62e64]: Pickleball
+          - 'button "Date: Wednesday, 12/09/2026. Change date" [ref=f62e70] [cursor=pointer]':
+            - generic [ref=f62e71]: Date
+            - generic [ref=f62e72]: Today, Wed Dec 9
+          - button "Check availability" [ref=f62e74] [cursor=pointer]
+        - list [ref=f62e77]:
+          - listitem [ref=f62e78]: Quezon City
+          - listitem [ref=f62e82]: Open 7 AM daily
+          - listitem [ref=f62e86]: Rackets and balls for rent
+    - generic [ref=f62e91]:
+      - generic [ref=f62e92]: Tennis●
+      - generic [ref=f62e93]: Pickleball●
+      - generic [ref=f62e94]: Open 7 AM daily●
+      - generic [ref=f62e95]: Book online●
+      - generic [ref=f62e96]: Rent equipment●
+      - generic [ref=f62e97]: Quezon City
+    - generic [ref=f62e105]:
+      - group "Photo 1 of 3" [ref=f62e109]:
+        - img "Tennis Court 1, photo 1" [ref=f62e111]
+      - group "Photo 1 of 3" [ref=f62e135]:
+        - img "Pickleball Court 1, photo 1" [ref=f62e137]
+      - group "Photo 1 of 3" [ref=f62e161]:
+        - img "Pickleball Court 2, photo 1" [ref=f62e163]
+  - contentinfo [ref=f62e233]:
+    - generic [ref=f62e234]:
+      - generic [ref=f62e235]:
+        - generic [ref=f62e236]:
+          - link [ref=f62e237] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f62e239]: SMASHCORNER
+          - paragraph [ref=f62e240]: Tennis and pickleball courts in Quezon City. Book online, rent equipment on site and play from 7 AM to 10 PM daily.
+        - generic [ref=f62e241]:
+          - heading "Visit" [level=4] [ref=f62e242]
+          - list [ref=f62e243]:
+            - listitem [ref=f62e244]: 98 Maria Clara St. corner Sto. Domingo Ave., Quezon City
+            - listitem [ref=f62e245]: Daily 7:00 AM – 10:00 PM
+            - listitem [ref=f62e246]: (02) 8332 1900
+            - listitem [ref=f62e247]: smash.corner2026@gmail.com
+        - generic [ref=f62e248]:
+          - heading "Explore" [level=4] [ref=f62e249]
+          - list [ref=f62e250]:
+            - listitem [ref=f62e251]:
+              - link "Courts" [ref=f62e252] [cursor=pointer]:
+                - /url: /courts
+            - listitem [ref=f62e253]:
+              - link "Gallery" [ref=f62e254] [cursor=pointer]:
+                - /url: /gallery
+            - listitem [ref=f62e255]:
+              - link "Programs & Events" [ref=f62e256] [cursor=pointer]:
+                - /url: /programs
+        - generic [ref=f62e257]:
+          - heading "Help" [level=4] [ref=f62e258]
+          - list [ref=f62e259]:
+            - listitem [ref=f62e260]:
+              - link "Book a Court" [ref=f62e261] [cursor=pointer]:
+                - /url: /book
+            - listitem [ref=f62e262]:
+              - link "FAQ" [ref=f62e263] [cursor=pointer]:
+                - /url: /contact#faq-sec
+            - listitem [ref=f62e264]:
+              - link "Booking Policy" [ref=f62e265] [cursor=pointer]:
+                - /url: /policy
+            - listitem [ref=f62e266]:
+              - link "Contact" [ref=f62e267] [cursor=pointer]:
+                - /url: /contact
+            - listitem [ref=f62e268]:
+              - link "Admin Login" [ref=f62e269] [cursor=pointer]:
+                - /url: /admin
+      - generic [ref=f62e270]:
+        - generic [ref=f62e271]: © 2026 Smash Corner. All rights reserved.
+        - generic [ref=f62e272]:
+          - link "Privacy" [ref=f62e273] [cursor=pointer]:
+            - /url: /privacy
+          - text: ·
+          - link "Terms" [ref=f62e274] [cursor=pointer]:
+            - /url: /terms
+  - button "Open Next.js Dev Tools" [ref=f62e281] [cursor=pointer]
+  - alert [ref=f62e285]

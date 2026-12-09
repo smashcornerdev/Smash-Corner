@@ -18,9 +18,9 @@
   --color-error: #ff6b6b;
 }
 
-/* Monument Extended is self-hosted (commercial licence needed, spec §14). Until the .woff2 files are in public/fonts, headings fall back to Unbounded. */
-@font-face{font-family:"Monument Extended";src:url("/fonts/MonumentExtended-Ultrabold.woff2") format("woff2");font-weight:800 900;font-display:swap}
-@font-face{font-family:"Monument Extended";src:url("/fonts/MonumentExtended-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+/* Headings use Unbounded until the licensed Monument Extended .woff2 files exist (spec §14).
+   To switch: add the files to public/fonts, restore the two @font-face rules (Ultrabold 800-900, Bold 700)
+   and put "Monument Extended" back at the front of --display. */
 
 :root{
   --gt:58px;
@@ -67,7 +67,7 @@
   --paper-muted:#5d5866;
   --paper-line:#ece9f0;
   --shadow:rgba(0,0,0,.6);
-  --display:"Monument Extended",var(--font-unbounded),"Arial Black",sans-serif;
+  --display:var(--font-unbounded),"Arial Black",sans-serif;
   --body:var(--font-lexend),system-ui,-apple-system,"Segoe UI",sans-serif;
   --cut:18px;
   --maxw:1180px;
@@ -82,8 +82,8 @@ html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:var(--accent)}
 a:hover{color:var(--accent);text-decoration:underline}
-h1,h2,h3,h4{font-family:var(--display);text-transform:uppercase;line-height:1.08;letter-spacing:.01em;margin:0;text-wrap:balance;font-weight:800;color:var(--head)}
-h1{font-size:clamp(1.9rem,5.4vw,4rem)}
+h1,.h1,h2,h3,h4{font-family:var(--display);text-transform:uppercase;line-height:1.08;letter-spacing:.01em;margin:0;text-wrap:balance;font-weight:800;color:var(--head)}
+h1,.h1{font-size:clamp(1.9rem,5.4vw,4rem)}
 h2{font-size:clamp(1.35rem,3.2vw,2.3rem)}
 h3{font-size:clamp(1rem,1.6vw,1.2rem)}
 h4{font-size:.95rem}
@@ -147,11 +147,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ph.t-lav{background:var(--surface-raised);color:var(--brand-lavender)}
 .ph.t-dark{background:var(--brand-violet);color:var(--brand-lime)}
 .ph.t-dark2{background:var(--brand-violet);color:var(--brand-lavender)}
-.ph.court-img{background:transparent} /* the space around a court image is left blank, showing the card's dark background (v6.66; was the images' green) */
-/* every court box has the tennis image's shape (462 × 482, v6.67): the tennis image fills it exactly, and the taller pickleball
-   images are shown at the same height (narrower, blank at their sides). The cart thumbnails use the same shape */
-.ph.court-img,.cart-item .ph.court-img{aspect-ratio:462/482}
-.court-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+/* cart thumbnail: the court's first photo, cropped to fill the square (v7.13; was the whole layout image, v6.64–v7.12) */
+.ph.court-img{background:var(--surface)}
+.court-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .ph-tag{position:absolute;left:10px;bottom:8px;font-size:.68rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
 
 /* ---------- Header ---------- */
@@ -216,6 +214,21 @@ button,input,select,textarea{font:inherit;color:inherit}
   .main-nav .nav-extra .btn-lime{color:var(--ink)}
   .main-nav .nav-extra .btn-lime:hover{background:var(--lime-d);color:var(--ink)}
 }
+/* account button (Phase 2, spec §21.1): beside the cart in the header bar; on phones it moves into the menu row
+   (Book Now, account, cart), like the cart. Signed out = just the icon; signed in = frosted square (v7.48). */
+a.acct-btn{text-decoration:none}
+.acct-btn.on{color:var(--accent)}
+.nav-acct{display:none}
+@media (max-width:1100px){
+  .head-actions .acct-btn{display:none}
+  .main-nav .nav-acct{flex:0 0 auto;display:grid;place-items:center;width:58px;padding:0;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--fg);text-decoration:none;font-size:1.4rem}
+  .main-nav .nav-acct svg{width:1em;height:1em}
+  .main-nav .nav-acct:hover,.main-nav .nav-acct.on{color:var(--accent);box-shadow:none}
+  .main-nav .nav-acct.in{background:rgb(255 255 255 / .1);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);border-color:rgb(255 255 255 / .22);box-shadow:inset 0 1px 0 rgb(255 255 255 / .12)}
+}
+/* customer sign in / sign up pages and the "Booking as …" note on booking forms (spec §21.1) */
+.auth-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;padding-block:24px 60px}
+.acct-note{font-size:.88rem;margin-top:-8px}
 
 /* ---------- Hero ---------- */
 .hero-band{background:var(--bg)}
@@ -375,7 +388,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 /* ---------- Booking ---------- */
 .page-top{padding-block:clamp(32px,5vw,56px) 8px}
 .page-top .lead{margin-top:14px}
-.page-top h1 .ln{display:block} /* the title slides in from the left inside this (entrance, spec §4) */
+.page-top h1 .ln,.page-top .h1 .ln{display:block} /* the title slides in from the left inside this (entrance, spec §4) */
 /* things that slide in from the right (intro paragraphs, v5.28) wait just off the edge; clip them at the content area so phones
    can't pan sideways to them. clip (not hidden) doesn't make main a scroll box, so nothing sticky breaks */
 #main{overflow-x:clip}
@@ -419,6 +432,10 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 .pick .b{padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 .pick .b b{font-weight:600}
 .pick .b small{color:var(--muted)}
+/* Book court picker (v7.13): a div holding the photo carousel and a button (the name/price row); a click anywhere but the arrows picks */
+.pick.pick-court{overflow:hidden}
+.pick-court>button.b{all:unset;box-sizing:border-box;cursor:pointer;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.pick-court>button.b:focus-visible{outline:2px solid var(--focus);outline-offset:-4px}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
 .days>*{min-width:0}
 @media (max-width:640px){.days{grid-template-columns:repeat(4,1fr)}}
@@ -675,14 +692,14 @@ body.gate-mode .site-head,body.gate-mode .site-foot{display:none}
 .branch-chip b{font-weight:600}
 .branch-chip:hover{color:var(--accent)}
 /* customer accounts (Phase 2) */
-.acct-btn{display:grid;place-items:center;width:42px;height:42px;background:var(--surface-2);border:0;border-radius:10px;color:var(--fg);cursor:pointer;padding:0}
+.acct-btn{display:grid;place-items:center;width:42px;height:42px;background:transparent;border:1px solid transparent;border-radius:12px;color:var(--fg);cursor:pointer;padding:0;transition:color .25s ease,background-color .25s ease,border-color .25s ease}
 .acct-btn:hover{color:var(--accent)}
-.acct-btn.in{background:var(--brand-lavender);color:var(--on-accent);border-radius:50%}
-.acct-btn.in:hover{background:var(--accent);color:var(--on-accent)}
-/* header account button: always the user icon (no initials); signed in = filled lavender circle */
+/* v7.48: signed out = just the icon; signed in = frosted-glass square with soft corners */
+.acct-btn.in{background:rgb(255 255 255 / .1);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);border-color:rgb(255 255 255 / .22);box-shadow:inset 0 1px 0 rgb(255 255 255 / .12);color:var(--fg)}
+.acct-btn.in:hover{background:rgb(255 255 255 / .16);border-color:rgb(255 255 255 / .32);color:var(--accent)}
+/* header account button: always the user icon (no initials); signed in = frosted square */
 .acct-btn .ini{display:none}
-.acct-btn .ini,.acct-av{font-family:var(--sport);font-weight:800;letter-spacing:.04em}
-.acct-av{display:grid;place-items:center;flex:0 0 52px;height:52px;border-radius:50%;background:var(--brand-lavender);color:var(--on-accent);font-size:1.2rem}
+.acct-btn .ini{font-family:var(--sport);font-weight:800;letter-spacing:.04em}
 .acct-grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
 .acct-card{position:sticky;top:96px}
 .acct-lines{display:flex;flex-direction:column;gap:12px;font-size:.92rem}
@@ -761,7 +778,7 @@ body.gate-mode .site-head,body.gate-mode .site-foot{display:none}
 @media (max-width:640px){.plan-grid{grid-template-columns:1fr}}
 .adm-branch{display:flex;flex-direction:column;gap:6px;font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
 .adm-branch select.inp{font-size:.88rem;letter-spacing:0;text-transform:none;font-weight:600;padding:.55em .7em}
-.adm-main{padding:clamp(20px,3vw,36px) clamp(16px,3vw,40px) 120px;display:flex;flex-direction:column;gap:24px}
+.adm-main{padding:clamp(20px,3vw,36px) clamp(16px,3vw,40px) 120px;display:flex;flex-direction:column;gap:24px;overflow-x:clip} /* entrances start things 80px to the right (dashIntro); clip so the page never scrolls sideways */
 .adm-main h1{font-size:clamp(1.3rem,2.6vw,1.9rem)}
 /* page head (v5.83): title + Export on the first row, the section tabs across the full width under them */
 .adm-top{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:24px;align-items:end}
@@ -1017,18 +1034,18 @@ html:not(:has(.adm)) .empty>p{margin:0;font-family:var(--font-unbounded),sans-se
 }
 body{line-height:1.65}
 /* Headings: heavier, with a forward speed lean on public page titles */
-h1{font-weight:900}
-.hero h1,.page-top h1,.sec-head h2,.cta-band h2,.gal-sh h2,.done-hero h1{transform:skewX(-6deg);transform-origin:left center}
+h1,.h1{font-weight:900}
+.hero h1,.page-top h1,.page-top .h1,.sec-head h2,.cta-band h2,.gal-sh h2,.done-hero h1{transform:skewX(-6deg);transform-origin:left center}
 .sec-head h2::after{content:"";display:block;width:56px;height:6px;margin-top:14px;background:var(--brand-chartreuse);border-radius:3px;transform:scaleX(var(--ul,1));transform-origin:left center} /* --ul: Home scroll reveal draws it out (spec §4, v5.23) */
 /* Eyebrows become sticker tags with a ball dot */
-.eyebrow{display:inline-flex;align-items:center;gap:8px;width:fit-content;max-width:100%;font-family:var(--sport);font-weight:700;font-size:.92rem;letter-spacing:.12em;line-height:1.3;padding:.22em .9em;border:2px solid var(--brand-lavender);border-radius:999px;background:var(--brand-lavender);color:#050505} /* solid lavender pill, near-black text (v6.78) */
+.eyebrow{display:inline-flex;align-items:center;gap:8px;width:fit-content;max-width:100%;font-family:var(--sport);font-weight:700;font-size:.92rem;letter-spacing:.12em;line-height:1.3;padding:.22em .9em;border:2px solid #050505;border-radius:999px;background:var(--brand-lavender);color:#050505} /* solid lavender pill, near-black text (v6.78), thin near-black outline (v7.44; was a lavender border, so the outline shows without changing the pill's size) */
 /* the pill no longer has a chartreuse dot before its text (removed v6.77) */
 /* Black outlines on text that sits straight on the background photo (v6.77), drawn under the fill (paint-order) so the letters keep
    their shape: section titles at .08em like the hero headline; small text (section and page-top leads) at .14em
    so the outline is still visible at body size */
 .sec-head h2{-webkit-text-stroke:.08em #000;paint-order:stroke fill}
 /* page titles ("Pick your surface", "On the court", "Request sent", …) get the same black outline (v7.04); not in the admin console */
-html:not(:has(.adm)) h1{-webkit-text-stroke:.08em #000;paint-order:stroke fill}
+html:not(:has(.adm)) h1,html:not(:has(.adm)) .h1{-webkit-text-stroke:.08em #000;paint-order:stroke fill}
 /* (section and page intro lines: no outline since v6.87, they have their own block, see below) */
 /* Section + page intro lines as a tennis court block (v6.89 on Home "Our Courts"; every section + page intro since v7.01): the
    line sits on a yellow-green court seen end-on: white side lines, a baseline with its centre mark, rounded bottom corners; a
@@ -1412,17 +1429,47 @@ html.splash-on,html.splash-on body{overflow:hidden}
 /* Gallery tabs use the same type as the Programs & Events tabs (v5.63): Lexend Deca, regular weight, .8rem (was semi-bold, .88rem) */
 .gal-tabs .gal-list button{font-family:var(--body);font-weight:400;font-size:.8rem}
 /* Gallery (v6.52): every photo from src/data/gallery.json in one masonry layout, no sections/tabs. Photos keep their own shape
-   (nothing cropped): they stack in columns, 4 on desktop, 3 on tablets, 2 on phones. Until a photo's size is known its tile holds a
+   (nothing cropped): they stack in columns (since v7.34: 9 photos, 3 columns of 3; see below). Until a photo's size is known its tile holds a
    4:3 placeholder (GalleryView adds .ok to the img as soon as it is), so lazy loading still only fetches photos near the screen.
    The placeholder is on the tile, not the photo (v6.56): a photo that has started arriving is cropped by it, never stretched. */
-.gal-all{columns:4;column-gap:10px;padding-block:8px 64px}
-.gal-all button{all:unset;cursor:zoom-in;display:block;break-inside:avoid;margin-bottom:10px;overflow:hidden;border-radius:12px;background:var(--surface)}
+/* v7.34: 9 photos in 3 explicit columns of 3 (one tall + two wide each, so every column is the same height and the block ends as a
+   perfect rectangle). Desktop keeps the old 4-column tile width, so the 3 columns sit centred; tablets: 3 full-width columns as
+   before; phones: 3 columns too (2 can't split 9 photos evenly). ADJUST HERE. */
+/* sections (v7.35): Venue / In Play jump tabs (.pe-tabs, as on Programs & Events), then "Inside Smash Corner", then "On the court";
+   each a section title over its own 4-column block */
+.gal-page{padding-top:28px}
+.gal-all{display:flex;align-items:flex-start;gap:10px;padding-block:8px 64px}
+.gal-pair{flex:1 1 0;min-width:0;display:flex;align-items:flex-start;gap:10px}
+.gal-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:10px}
+.gal-all button{all:unset;cursor:zoom-in;display:block;overflow:hidden;border-radius:12px;background:var(--surface)}
 .gal-all button:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 .gal-all button{position:relative;width:100%} /* full column width (a button shrinks to its content otherwise); its shape comes from the photo's size (inline aspect-ratio, v6.69); the photo fills it */
-.gal-all img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gal-all img,.gal-court-row img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+/* Courts section (v7.36): per court, its name (lavender eyebrow pill) over a row of 3 square photos, full width; 32 px between courts */
+/* v7.37: each court sits in a small frame (frosted glass since v7.41, thin light border, rounded) so its name pill reads clearly over the background art */
+.gal-court{display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding:14px}
+/* Frosted-glass frames (v7.41; shapes v7.43 / v7.46): no colour of their own, the background art blurred through them. The glass is
+   a layer clipped to the measured outline (--edge, set by CourtFrame.tsx: the court frames' tab shape, or the outer shape of the
+   Venue / In Play photo blocks); the thin light border is the same outline drawn by .glass-edge. Before it is measured: a plain
+   rounded rectangle with a normal border. */
+.glass-frame{--frame-r:18px;position:relative}
+.glass-frame::before{content:"";position:absolute;inset:0;z-index:0;background:rgb(255 255 255 / .1);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgb(255 255 255 / .28);border-radius:var(--frame-r);pointer-events:none}
+.glass-frame.shaped::before{border:0;border-radius:0;-webkit-clip-path:var(--edge);clip-path:var(--edge)}
+.glass-edge{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:0;pointer-events:none}
+.glass-edge path{fill:none;stroke:rgb(255 255 255 / .28);stroke-width:1}
+.glass-frame > :not(svg){position:relative;z-index:1}
+/* Venue and In Play blocks (v7.46): the masonry sits inside a frame with the same padding as the court frames */
+.gal-frame{padding:14px;margin:8px 0 64px}
+.gal-frame > .gal-all{padding-block:0}
+.gal-court > .eyebrow{font-style:italic;background:#2f6420;border-color:#050505;color:#fff;-webkit-text-stroke:.16em #050505;paint-order:stroke fill} /* court names in Barlow Condensed italic (v7.38); dark green pill (v7.45; a deep shade of the background art's green, was yellow) with white text (v7.40), a 2 px black outline (v7.41) and a thin black outline on the letters (v7.42; drawn behind the fill like the titles' outline, about 1 px shows) */
+.gal-court + .gal-court{margin-top:20px}
+.gal-court:last-child{margin-bottom:64px}
+.gal-court-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+.gal-court-row button{all:unset;cursor:zoom-in;display:block;position:relative;width:100%;overflow:hidden;border-radius:12px;background:var(--surface)}
+.gal-court-row button:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.gal-court-row img:not([src]){color:transparent}
 .gal-all img:not([src]){color:transparent} /* no alt text showing in a tile whose photo hasn't started yet (v6.63) */
-@media (max-width:900px){.gal-all{columns:3}}
-@media (max-width:640px){.gal-all{columns:2;column-gap:8px}.gal-all button{margin-bottom:8px}}
+@media (max-width:640px){.gal-pair{flex-direction:column}.gal-col{flex:none;width:100%}.gal-all,.gal-pair,.gal-col,.gal-court-row{gap:8px}.glass-frame{--frame-r:16px}.gal-court,.gal-frame{padding:10px}.gal-court{gap:10px}}
 .lb-img{display:block;width:100%;max-height:calc(100svh - 140px);object-fit:contain}
 .teaser .teaser-img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:12px;background:var(--surface)}
 /* Phone held sideways (landscape, v7.06): the screen is only ~320-430px tall, so the header slims down, the hero drops its
@@ -1435,7 +1482,7 @@ html.splash-on,html.splash-on body{overflow:hidden}
   .hero h1{font-size:min(clamp(1.6rem,4.4vw,3rem),8.5svh);margin-top:0!important}
   .hero .hero-book{margin-top:14px}
   .page-top{padding-block:18px 4px}
-  h1{font-size:min(clamp(1.9rem,5.4vw,4rem),12svh)}
+  h1,.h1{font-size:min(clamp(1.9rem,5.4vw,4rem),12svh)}
   .sec-head .lead,.page-top .lead{margin-top:30px}
   .ticker-track{font-size:1.05rem;padding-block:14px;gap:6px 28px}
   .ticker-track span:not(:last-child)::after{margin-left:28px}

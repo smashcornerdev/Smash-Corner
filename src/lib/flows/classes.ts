@@ -8,6 +8,7 @@ import { uploadReceipt } from "../storage";
 import { hourTs, withinReminder } from "../time";
 import { regView } from "./views";
 import { FlowError } from "./bookings";
+import { checkPromo, linkUse, PromoError, releaseUse, reserveUse } from "../promo";
 import { recordRegs, unrecord } from "../sheets";
 import * as M from "../email/messages";
 import type { Admin, ClassReg, ClassRow } from "../types";
@@ -58,18 +59,44 @@ export async function openClassCount(): Promise<number> {
   return (await classesWithCounts({ bookable: true })).filter((r) => r.state === "open").length;
 }
 
-export async function register(inp: { classId: string; name: string; nickname: string; age: number; email: string; phone: string; rent: boolean }) {
+type RegInput = { classId: string; name: string; nickname: string; age: number; email: string; phone: string; rent: boolean };
+
+/** the promo code check for a class registration (spec §21.4): one item, the class's date and fee (+ rental) */
+export async function checkClassPromo(inp: Pick<RegInput, "classId" | "email" | "rent">, code: string, userId: string | null) {
+  const k = (await db().from("classes").select("*").eq("id", inp.classId).eq("branch_id", BRANCH_ID).maybeSingle()).data as ClassRow | null;
+  if (!k) throw new FlowError("Choose a class.");
+  const amount = k.fee + (inp.rent && k.rental_fee != null ? k.rental_fee : 0);
+  return checkPromo(code, { for: "class", items: [{ date: k.date, amount }], email: inp.email, userId });
+}
+
+/** `userId`: the signed-in customer's account, if any (spec §21.1). `promoCode`: a promo code to apply (spec §21.4); if it no
+ *  longer applies, nothing is saved and PromoError says why. */
+export async function register(inp: RegInput, userId: string | null = null, promoCode = "") {
+  let promo: { useId: string; code: string; discount: number } | null = null;
+  if (promoCode.trim()) {
+    const c = await checkClassPromo(inp, promoCode, userId);
+    if (!c.ok) throw new PromoError(c.error);
+    promo = { useId: await reserveUse(c.promo, inp.email, userId, c.discount), code: c.promo.code, discount: c.discount };
+  }
   let id: string;
   try {
     id = must(await db().rpc("register_class", {
       p_class: inp.classId, p_name: inp.name, p_nickname: inp.nickname, p_age: inp.age, p_email: inp.email, p_phone: inp.phone, p_rent: inp.rent,
     })) as string;
   } catch (e) {
+    if (promo) await releaseUse(promo.useId);
     if (dbErrorIs(e, "class_closed")) throw new FlowError("Sorry, registration for this class just closed.");
     if (dbErrorIs(e, "class_full")) throw new FlowError("Sorry, this class just filled up.");
     if (dbErrorIs(e, "rental_gone")) throw new FlowError("The last rental was just taken. Choose again.");
     if (dbErrorIs(e, "already_registered")) throw new FlowError("This person is already registered for this class.");
     throw e;
+  }
+  if (userId) must(await db().from("class_registrations").update({ user_id: userId }).eq("id", id));
+  if (promo) {
+    const total = (must(await db().from("class_registrations").select("total").eq("id", id).single()) as { total: number }).total;
+    const d = Math.min(total, promo.discount);
+    must(await db().from("class_registrations").update({ promo_code: promo.code, discount: d, total: total - d }).eq("id", id));
+    await linkUse(promo.useId, { reg_id: id });
   }
   const { r, k } = await loadReg(id);
   const v = await regView(r, k);

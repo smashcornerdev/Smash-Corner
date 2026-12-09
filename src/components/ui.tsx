@@ -3,12 +3,15 @@ import { ST_LABEL } from "@/lib/types";
 import SectionReveal from "@/components/site/SectionReveal";
 
 /* Top of every public page except Home; also brings the page motion (entrance + scroll reveals, spec §4) */
-export function PageTop({ eyebrow, title, lead }: { eyebrow: string; title: ReactNode; lead?: ReactNode }) {
+/** `notHeading`: the title looks the same but isn't an h1, for pages where something else holds the page's one h1
+ *  (sign in / sign up: Clerk's card title is the h1 and changes with each step) */
+export function PageTop({ eyebrow, title, lead, notHeading }: { eyebrow: string; title: ReactNode; lead?: ReactNode; notHeading?: boolean }) {
+  const t = <span className="ln">{title}</span>;
   return (
     <section className="wrap page-top">
       <SectionReveal intro />
       <p className="eyebrow">{eyebrow}</p>
-      <h1 style={{ marginTop: 10 }}><span className="ln">{title}</span></h1>
+      {notHeading ? <p className="h1" style={{ marginTop: 10 }}>{t}</p> : <h1 style={{ marginTop: 10 }}>{t}</h1>}
       {lead ? <p className="lead">{lead}</p> : null}
     </section>
   );

@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Arrow, CourtImg, TONES } from "@/components/art";
+import { Arrow, TONES } from "@/components/art";
+import { CourtPhotos } from "@/components/site/CourtPhotos";
 import { addToCartAction, joinWaitlistAction } from "@/app/actions/booking";
 import { CLOSE_HOUR, HOURS } from "@/lib/config";
 import { peso, validEmail, validPhone } from "@/lib/format";
@@ -9,19 +10,25 @@ import { addDaysKey, daysInMonth, fmtDate, fmtDateLong, fmtH, fmtMonth, fmtRange
 import type { Court, EquipmentItem } from "@/lib/types";
 import { type BtnLook, btnDim, btnIn, btnLit, btnLook, hintSwap, listReveal, slotIn, slotOut, stepSwap } from "@/lib/gsap/stepSwap";
 import SummaryLines from "@/components/book/SummaryLines";
+import AcctNote from "@/components/account/AcctNote";
+import { type Profile, useProfile } from "@/components/account/useProfile";
 import { itemFee, unitLabel } from "@/lib/pricing";
 
 type SlotState = "past" | "closed" | "class" | "taken" | "reserved" | "cart" | "open";
-type Day = { date: string; open: number; closed: boolean; bookable: boolean };
+/** closed: no hour left to book; over: that's only because every hour has passed (today after closing), not a closure */
+type Day = { date: string; open: number; closed: boolean; over: boolean; bookable: boolean };
 /** court → date → hour → state for the whole bookable window (from the page, or /api/availability?window=1) */
 export type Avail = Record<string, Record<string, Record<number, SlotState>>>;
 export type Claim = { token: string; courtId: string; date: string; hour: number; name: string; email: string; phone: string; players: number; expires: string };
 
 const LAST_KEY = "sc-last-details";
 const loadLast = () => { try { return JSON.parse(localStorage.getItem(LAST_KEY) || "{}"); } catch { return {}; } };
+/** details used to pre-fill the forms: the signed-in account first (spec §21.1), else the last guest details */
+const withProfile = <T extends { name: string; phone: string; email: string }>(x: T, p: Profile | null): T =>
+  p?.signedIn ? { ...x, name: p.name || x.name, phone: p.phone || x.phone, email: p.email || x.email } : x;
 
 /* Court booking: Court → Date → Time → Details & Equipment → cart (spec §6) */
-export default function BookingFlow(props: { courts: Court[]; items: EquipmentItem[]; today: string; max: string; avail?: Avail; initCourt?: string; initDate?: string; claim?: Claim }) {
+export default function BookingFlow(props: { courts: Court[]; photos?: Record<string, (string | null)[]>; items: EquipmentItem[]; today: string; max: string; avail?: Avail; initCourt?: string; initDate?: string; claim?: Claim }) {
   const { courts, items, today, max, claim } = props;
   const router = useRouter();
   const [step, setStep] = useState(claim ? 4 : props.initCourt ? (props.initDate ? 3 : 2) : 1);
@@ -49,6 +56,8 @@ export default function BookingFlow(props: { courts: Court[]; items: EquipmentIt
     const last = loadLast();
     setF((x) => ({ ...x, name: last.name ?? "", phone: last.phone ?? "", email: last.email ?? "" }));
   }, [claim]);
+  const prof = useProfile();
+  useEffect(() => { if (!claim) setF((x) => withProfile(x, prof)); }, [claim, prof]);
 
   /* Date & time data (spec §6): sent with the page when this is the tab the Book page opens on, otherwise fetched once
      when the tab is first shown. Entering the Date or Time step refreshes it quietly in the background (no loading state). */
@@ -67,9 +76,9 @@ export default function BookingFlow(props: { courts: Court[]; items: EquipmentIt
     const out: Day[] = [];
     for (let d = `${month}-01`; d.slice(0, 7) === month; d = addDaysKey(d, 1)) {
       const st = byDate[d];
-      if (!st) { out.push({ date: d, open: 0, closed: false, bookable: false }); continue; }
+      if (!st) { out.push({ date: d, open: 0, closed: false, over: false, bookable: false }); continue; }
       const v = HOURS.map((h) => st[h]);
-      out.push({ date: d, open: v.filter((x) => x === "open").length, closed: v.every((x) => x === "closed" || x === "past"), bookable: true });
+      out.push({ date: d, open: v.filter((x) => x === "open").length, closed: v.every((x) => x === "closed" || x === "past"), over: v.every((x) => x === "past"), bookable: true });
     }
     return out;
   }, [avail, courtId, month]);
@@ -167,10 +176,13 @@ export default function BookingFlow(props: { courts: Court[]; items: EquipmentIt
               <h2 style={{ fontSize: "1.3rem" }}>Choose a court</h2>
               <div className="pick-courts">
                 {courts.map((c, i) => (
-                  <button key={c.id} className={"pick" + (courtId === c.id ? " sel" : "")} aria-pressed={courtId === c.id} onClick={() => pickCourt(c.id)}>
-                    <CourtImg id={c.id} type={c.type} tone={TONES[i % 3]} label={c.name} />
-                    <span className="b"><b>{c.name}</b><small>{peso(c.rate)} / hr · {c.min_players}–{c.max_players} players · {c.note}</small></span>
-                  </button>
+                  /* v7.13: the Courts page photo carousel (same files) on each court; a click anywhere but the ‹ › arrows picks the court.
+                     A div, not a button, so the carousel's arrow buttons aren't nested inside a button; the name/price row is the button. */
+                  <div key={c.id} className={"pick pick-court" + (courtId === c.id ? " sel" : "")}
+                    onClick={(e) => { if (!(e.target as HTMLElement).closest(".cphotos-nav")) pickCourt(c.id); }}>
+                    <CourtPhotos photos={props.photos?.[c.id] ?? [null, null, null]} type={c.type} tone={TONES[i % 3]} name={c.name} />
+                    <button type="button" className="b" aria-pressed={courtId === c.id}><b>{c.name}</b><small>{peso(c.rate)} / hr · {c.min_players}–{c.max_players} players · {c.note}</small></button>
+                  </div>
                 ))}
               </div>
             </div>
@@ -183,6 +195,7 @@ export default function BookingFlow(props: { courts: Court[]; items: EquipmentIt
           {step === 4 && court && date && (
             <form className="panel" onSubmit={submit} noValidate>
               <h2 style={{ fontSize: "1.3rem" }}>Your details</h2>
+              {claim ? null : <AcctNote p={prof} />}
               {claim ? <div className="banner lime">You are claiming a waitlisted slot. Finish before the hold runs out ({fmtTs(claim.expires)}).</div> : null}
               <div className="form-grid">
                 <Field label="Name" err={errs.name}><input className="inp" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
@@ -273,7 +286,7 @@ function DateStep({ court, month, setMonth, days, date, today, max, pickDate }: 
             const out = k < today || k > max;
             const off = out || !d || d.closed;
             // only the date is shown; full / closed days get their own shade, and the status is read out to screen readers (v5.13)
-            const lab = out ? (k < today ? "" : "Not yet open") : !d ? "" : d.closed ? "Closed" : d.open === 0 ? "Full, waitlist available" : "";
+            const lab = out ? (k < today ? "" : "Not yet open") : !d ? "" : d.over ? "No times left today" : d.closed ? "Closed" : d.open === 0 ? "Full, waitlist available" : "";
             const cls = "cal-day" + (date === k ? " sel" : "") + (k === today ? " today" : "") + (off ? " off" : d!.open === 0 ? " full" : "");
             return (
               <button key={k} className={cls} disabled={off} aria-pressed={date === k} aria-label={`${fmtDateLong(k)}${lab ? ", " + lab : ""}`} onClick={() => pickDate(k)}>
@@ -387,7 +400,7 @@ function TimeStep(p: {
           if (ending && h > s! && h <= lim) return endBtn(h, "");
           if (ending && h === lim + 1) return endBtn(h, mine ? "Your time" : LBL[v] ?? "");
           if (mine) return <div key={h} className="slot sel info"><b>{fmtH(h)}</b><small>Your time</small></div>;
-          if (v === "taken" || v === "reserved") return <div key={h} className={"slot " + v}><b>{fmtH(h)}</b><button className="wl" onClick={() => p.onWait(h)}>{v === "taken" ? "Booked" : "Held"} · Join waitlist</button></div>;
+          if (v === "taken" || v === "reserved") return <div key={h} className={"slot " + v}><b>{fmtH(h)}</b><button className="wl" aria-label={`${fmtH(h)} ${v === "taken" ? "booked" : "held"}, join waitlist`} onClick={() => p.onWait(h)}>{v === "taken" ? "Booked" : "Held"} · Join waitlist</button></div>;
           if (v === "cart") return <div key={h} className="slot cart"><b>{fmtH(h)}</b><small>In your cart</small></div>;
           if (v === "closed") return <div key={h} className="slot past"><b>{fmtH(h)}</b><small>Closed</small></div>;
           if (v === "class") return <div key={h} className="slot past"><b>{fmtH(h)}</b><small>Class</small></div>;
@@ -411,6 +424,8 @@ function TimeStep(p: {
 function WaitlistDialog({ court, date, hour, onClose }: { court: Court; date: string; hour: number; onClose: () => void }) {
   const last = typeof window !== "undefined" ? loadLast() : {};
   const [f, setF] = useState({ name: last.name ?? "", phone: last.phone ?? "", email: last.email ?? "", players: String(court.min_players) });
+  const prof = useProfile();
+  useEffect(() => setF((x) => withProfile(x, prof)), [prof]);
   const [err, setErr] = useState("");
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
@@ -442,6 +457,7 @@ function WaitlistDialog({ court, date, hour, onClose }: { court: Court; date: st
           </>
         ) : (
           <>
+            <AcctNote p={prof} />
             <p className="muted" style={{ fontSize: ".9rem" }}>Apply to join the waitlist. Once an admin approves you, you are added to the line. If this slot frees up, the first person in line gets an email with a link that holds it for 2 hours. If they don&apos;t claim it, the next person is emailed.</p>
             <form className="form-grid" onSubmit={submit} noValidate>
               <label className="f"><span>Name</span><input className="inp" autoFocus value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>

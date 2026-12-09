@@ -6,3 +6,5 @@ export const validPhone = (v: string) => {
   return d.length >= 10 && d.length <= 13;
 };
 export const plural = (n: number, word: string, many = word + "s") => `${n} ${n === 1 ? word : many}`;
+/** "Dec 7, 2026" (Manila time), e.g. an account's "member since" */
+export const fmtDay = (ts: string | number | Date) => new Date(ts).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Manila" });

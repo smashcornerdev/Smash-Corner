@@ -1,6 +1,6 @@
 # Smash Corner — website & booking system (Phase 1)
 
-Next.js (App Router, TypeScript) · Tailwind · Supabase (Postgres + Storage + pg_cron) · Clerk (admin sign-in) · Resend + React Email · FullCalendar · SheetJS.
+Next.js (App Router, TypeScript) · Tailwind · Supabase (Postgres + Storage + pg_cron) · Clerk (admin sign-in; customer accounts from Phase 2) · Resend + React Email · FullCalendar · SheetJS.
 The spec is `mockup/PROJECT_SPEC.md`; `mockup/index.html` is the approved clickable mockup the UI is ported from.
 
 ## Run it locally
@@ -18,7 +18,7 @@ Without `RESEND_API_KEY` (or with `EMAIL_DRY_RUN=true`) emails are printed to th
 1. **Supabase** (region: Southeast Asia / Singapore; one project for staging, one for production)
    - SQL editor → run `supabase/migrations/0001_init.sql`, then `supabase/migrations/0003_waitlist_approval.sql` (waitlist applications), then `supabase/migrations/0004_booking_reminders.sql` (24-hour booking and class reminder emails), then `supabase/migrations/0005_rental_items.sql` (admin-managed rental items, per hour or per session), then `supabase/migrations/0006_blacklist.sql` (blacklist), then `supabase/seed.sql` (dummy courts, rates, payment methods and the 5 admin emails: replace with real ones).
    - Project Settings → API Keys → put the project URL in `NEXT_PUBLIC_SUPABASE_URL` and a **secret key** (`sb_secret_…`) in `SUPABASE_SECRET_KEY` in `.env.local` (the legacy `SUPABASE_SERVICE_ROLE_KEY` also works). The service key stays on the server; every table has RLS on with no public policies, so the browser can't read anything directly.
-2. **Clerk** — create an application with email + password, turn on email verification, and (Phase 1) **restrict sign-ups to an allowlist** of the admin emails. Set the sign-in URL to `/admin/sign-in`. Copy the publishable and secret keys. Admin access itself comes from the `admins` table (verified email → role).
+2. **Clerk** — create an application with email + password and turn on email verification. Phase 1 **restricted sign-ups to an allowlist** of the admin emails; Phase 2 customer accounts (spec §21.1) need the sign-up mode set to **Public**. Customers sign in at `/sign-in` and `/sign-up`, admins at `/admin/sign-in` (the app passes these URLs itself). Copy the publishable and secret keys. Admin access itself comes from the `admins` table (verified email → role), so a customer account never opens the console. Keep **email verification code** on as a sign-in option: admins sign in with an emailed code. Admins never sign up; a super-admin adds them on Admin → Admin Accounts, which creates their login. After switching Clerk apps, run `npm run clerk:admins` once to create logins for everyone already in the `admins` table.
 3. **Resend** — add and verify the `smashcorner-qc.com` domain (SPF + DKIM records in Hostinger DNS, plus DMARC), create an API key, set `EMAIL_FROM`.
 4. **Secrets** — generate `LINK_SECRET` (signs payment / claim links; the website **and** the tick Edge Function), `CRON_SECRET` (pg_cron → Edge Functions) and `SHEETS_SECRET` (website → record-to-sheets), each with:
    `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`

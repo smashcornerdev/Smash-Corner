@@ -32,6 +32,7 @@ export default async function RegView({ params }: { params: Promise<{ id: string
             <dt>Full name</dt><dd>{r.name}</dd><dt>Nickname</dt><dd>{r.nickname}</dd><dt>Age</dt><dd>{r.age}</dd>
             <dt>Email</dt><dd>{r.email}</dd><dt>Contact</dt><dd>{r.phone}</dd>
             <dt>Rental</dt><dd>{r.rent ? `1 × ${court?.type === "tennis" ? "Tennis Racket" : "Pickleball Paddle"} (${peso(k.rental_fee ?? 0)})` : "None"}</dd>
+            {r.promo_code ? <><dt>Promo code</dt><dd><b className="promo-code">{r.promo_code}</b> · −{peso(r.discount ?? 0)}</dd></> : null}
             <dt>Total</dt><dd className="lime"><b>{peso(r.total)}</b></dd>
             <dt>Payment</dt><dd>{r.method_name ? `${r.method_name} · ${r.pay_ref}` : "Not paid yet"}</dd>
             <dt>Submitted</dt><dd>{fmtTs(r.created_at)}</dd>

@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { glideTo, useTabPill } from "./tabMotion";
 
-const TABS = [
+export type JumpTab = { id: string; label: string };
+const PE_TABS: JumpTab[] = [
   { id: "pe-programs", label: "Programs" },
   { id: "pe-events", label: "Upcoming events" },
   { id: "pe-coaches", label: "Coaches" },
@@ -10,8 +11,11 @@ const TABS = [
 
 /* Programs & Events jump tabs (spec §2, §4; same behavior as the Gallery tabs, v5.58): the row sticks under the site header,
    stays side by side on phones, a click glides the page to its section, and a lavender highlight slides to the tab of the
-   section on screen (scroll-spy), also during a glide. Still plain #links underneath, so they work without JavaScript. */
-export default function PeTabs() {
+   section on screen (scroll-spy), also during a glide. Still plain #links underneath, so they work without JavaScript.
+   `tabs` (v7.35): the tabs to show, each pointing at a section id; defaults to the Programs & Events ones. The Gallery uses it
+   for its Venue / Courts sections. */
+export default function PeTabs({ tabs = PE_TABS }: { tabs?: JumpTab[] }) {
+  const TABS = tabs;
   const [active, setActive] = useState(TABS[0].id);
   const bar = useRef<HTMLDivElement>(null), list = useRef<HTMLElement>(null), pill = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -27,7 +31,7 @@ export default function PeTabs() {
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [TABS]);
   useTabPill(list, pill, active);
 
   const jump = (e: MouseEvent<HTMLAnchorElement>, id: string) => {

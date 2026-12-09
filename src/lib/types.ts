@@ -19,10 +19,15 @@ export type Order = {
   id: string; name: string; email: string; phone: string; free: boolean;
   method_id: string | null; method_name: string | null; pay_ref: string | null; proof_path: string | null;
   approved_at: string | null; pay_due_at: string | null; paid_at: string | null; created_at: string;
+  user_id?: string | null; // Phase 2: the customer account it was booked from (spec §21.1)
+  promo_code?: string | null; discount?: number; // Phase 2: promo code and the ₱ it took off the order (spec §21.4)
+  reward_id?: string | null; reward_label?: string | null; reward_discount?: number; // Phase 2: loyalty reward used (spec §21.3)
 };
 export type Booking = {
   id: string; ref: string; order_id: string; court_id: string; date: string; hours: number[]; players: number;
   equipment: Equipment; court_fee: number; equipment_fee: number; total: number; status: RequestStatus;
+  discount?: number; // this booking's share of the order's promo discount (spec §21.4)
+  reward_discount?: number; // its share of the order's loyalty reward (spec §21.3); total = court_fee + equipment_fee − discount − reward_discount
   name: string; email: string; phone: string; reason: string; refund_pct: number | null; edited: boolean;
   waitlist_id: string | null; reminded_at: string | null; created_at: string; updated_at: string;
 };
@@ -37,7 +42,7 @@ export type Hold = {
 export type WaitlistEntry = {
   id: string; court_id: string; date: string; hour: number; name: string; email: string; phone: string;
   players: number; status: "applied" | "declined" | "waiting" | "notified" | "claimed" | "expired" | "removed";
-  approved_at: string | null; claim_expires_at: string | null; created_at: string;
+  approved_at: string | null; claim_expires_at: string | null; created_at: string; user_id?: string | null;
 };
 
 export type PaymentMethod = {
@@ -55,7 +60,8 @@ export type ClassReg = {
   id: string; ref: string; class_id: string; name: string; nickname: string; age: number; email: string;
   phone: string; rent: boolean; total: number; status: RequestStatus; method_id: string | null;
   method_name: string | null; pay_ref: string | null; proof_path: string | null; approved_at: string | null;
-  pay_due_at: string | null; paid_at: string | null; reason: string; refund_pct: number | null; reminded_at: string | null; created_at: string;
+  pay_due_at: string | null; paid_at: string | null; reason: string; refund_pct: number | null; reminded_at: string | null; created_at: string; user_id?: string | null;
+  promo_code?: string | null; discount?: number; // Phase 2 promo code (spec §21.4); total is after the discount
 };
 
 export type Closure = {

@@ -11,6 +11,8 @@ import { bookingViews } from "./views";
 import { releaseHours } from "./waitlist";
 import { recordBookings, unrecord } from "../sheets";
 import { withinReminder } from "../time";
+import { checkPromo, linkUse, PromoError, releaseUse, reserveUse } from "../promo";
+import { checkReward, linkReward, releaseReward, reserveReward, RewardError } from "../loyalty";
 import * as M from "../email/messages";
 import type { Admin, Booking, Equipment, Hold, Order, WaitlistEntry } from "../types";
 
@@ -79,18 +81,80 @@ export async function removeFromCart(session: string, holdId: string) {
   await releaseHours(h.court_id, h.date, h.hours);
 }
 
-/** "Send booking request": the cart becomes one order of pending bookings */
-export async function submitRequest(session: string): Promise<{ orderId: string; refs: string[] }> {
+/** the promo code check for the cart (spec §21.4): each held booking is one item, priced at its total */
+export async function checkCartPromo(session: string, code: string, userId: string | null) {
   const cart = await getCart(session);
   if (!cart.length) throw new FlowError("Your cart is empty, or your holds expired. Please pick your times again.");
+  return { cart, check: await checkPromo(code, { for: "court", items: cart.map((h) => ({ date: h.date, amount: h.total })), email: cart[0].email, userId }) };
+}
+
+/** the loyalty reward check for the cart (spec §21.3), after the promo code's discount (if it applies) */
+export async function checkCartReward(session: string, rewardId: string, promoCode: string, userId: string | null) {
+  const cart = await getCart(session);
+  if (!cart.length) throw new FlowError("Your cart is empty, or your holds expired. Please pick your times again.");
+  const promo = promoCode.trim() ? await checkPromo(promoCode, { for: "court", items: cart.map((h) => ({ date: h.date, amount: h.total })), email: cart[0].email, userId }) : null;
+  const promoSplit = promo?.ok ? promo.split : cart.map(() => 0);
+  const items = cart.map((h, i) => ({ courtFee: h.court_fee, equipmentFee: h.equipment_fee, hours: h.hours.length, left: h.total - promoSplit[i] }));
+  return { cart, promo, check: await checkReward(rewardId, userId, items) };
+}
+
+/** "Send booking request": the cart becomes one order of pending bookings. `userId`: the signed-in customer's account, if any
+ *  (spec §21.1). `promoCode`: a promo code to apply (spec §21.4); if it no longer applies, nothing is sent and PromoError says why.
+ *  `rewardId`: a loyalty reward to use (spec §21.3, signed-in customers); if it no longer applies, RewardError says why. */
+export async function submitRequest(session: string, userId: string | null = null, promoCode = "", rewardId = ""): Promise<{ orderId: string; refs: string[] }> {
+  let cart = await getCart(session);
+  if (!cart.length) throw new FlowError("Your cart is empty, or your holds expired. Please pick your times again.");
+  let promo: { useId: string; code: string; discount: number; byHold: Map<string, number> } | null = null;
+  if (promoCode.trim()) {
+    const r = await checkCartPromo(session, promoCode, userId);
+    if (!r.check.ok) throw new PromoError(r.check.error);
+    cart = r.cart;
+    const useId = await reserveUse(r.check.promo, cart[0].email, userId, r.check.discount);
+    promo = { useId, code: r.check.promo.code, discount: r.check.discount, byHold: new Map(cart.map((h, i) => [h.id, r.check.ok ? r.check.split[i] : 0])) };
+  }
+  let reward: { useId: string; id: string; label: string; discount: number; byHold: Map<string, number> } | null = null;
+  if (rewardId) {
+    try {
+      const items = cart.map((h) => ({ courtFee: h.court_fee, equipmentFee: h.equipment_fee, hours: h.hours.length, left: h.total - (promo?.byHold.get(h.id) ?? 0) }));
+      const c = await checkReward(rewardId, userId, items);
+      if (!c.ok) throw new RewardError(c.error);
+      const useId = await reserveReward(c.reward, userId!, c.discount);
+      reward = { useId, id: c.reward.id, label: c.applied.label, discount: c.discount, byHold: new Map(cart.map((h, i) => [h.id, c.split[i]])) };
+    } catch (e) {
+      if (promo) await releaseUse(promo.useId);
+      throw e;
+    }
+  }
   const who = cart[0];
-  const free = cart.reduce((a, h) => a + h.total, 0) <= 0;
+  const free = cart.reduce((a, h) => a + h.total, 0) - (promo?.discount ?? 0) - (reward?.discount ?? 0) <= 0;
   let orderId: string;
   try {
     orderId = must(await db().rpc("submit_cart", { p_session: session, p_name: who.name, p_email: who.email, p_phone: who.phone, p_free: free })) as string;
   } catch (e) {
+    if (promo) await releaseUse(promo.useId);
+    if (reward) await releaseReward(reward.useId);
     if (dbErrorIs(e, "cart_empty")) throw new FlowError("Your holds expired. Please pick your times again.");
     throw e;
+  }
+  if (userId) must(await db().from("orders").update({ user_id: userId }).eq("id", orderId));
+  if (promo || reward) {
+    // submit_cart adds the bookings in date-then-start-hour order; match each to its hold to take off that hold's share
+    const made = await orderBookings(orderId);
+    const holdOf = (b: Booking) => cart.find((h) => h.court_id === b.court_id && h.date === b.date && h.hours.join() === [...b.hours].join());
+    for (const b of made) {
+      const id = holdOf(b)?.id ?? "";
+      const d = Math.min(b.total, promo?.byHold.get(id) ?? 0);
+      const rd = Math.min(b.total - d, reward?.byHold.get(id) ?? 0);
+      if (d > 0 || rd > 0) must(await db().from("bookings").update({ discount: d, reward_discount: rd, total: b.total - d - rd }).eq("id", b.id));
+    }
+    if (promo) {
+      must(await db().from("orders").update({ promo_code: promo.code, discount: promo.discount }).eq("id", orderId));
+      await linkUse(promo.useId, { order_id: orderId });
+    }
+    if (reward) {
+      must(await db().from("orders").update({ reward_id: reward.id, reward_label: reward.label, reward_discount: reward.discount }).eq("id", orderId));
+      await linkReward(reward.useId, orderId);
+    }
   }
   const l = await orderBookings(orderId);
   const views = await bookingViews(l);
@@ -196,7 +260,10 @@ export async function edit(admin: Admin, bookingId: string, n: { courtId: string
   // a new start time gets its own reminder, unless it is already within the reminder window
   const moved = old.date !== n.date || Math.min(...old.hours) !== Math.min(...n.hours);
   const reminder = moved ? { reminded_at: startsWithinReminder(n.date, n.hours) ? new Date().toISOString() : null } : {};
-  must(await db().from("bookings").update({ players: n.players, equipment: n.equipment, court_fee: price.courtFee, equipment_fee: price.equipmentFee, total: price.total, ...reminder }).eq("id", b.id));
+  // promo and loyalty reward discounts stay with the booking (never more than its new price, spec §21.3, §21.4)
+  const discount = Math.min(b.discount ?? 0, price.total);
+  const rewardDiscount = Math.min(b.reward_discount ?? 0, price.total - discount);
+  must(await db().from("bookings").update({ players: n.players, equipment: n.equipment, court_fee: price.courtFee, equipment_fee: price.equipmentFee, discount, reward_discount: rewardDiscount, total: price.total - discount - rewardDiscount, ...reminder }).eq("id", b.id));
   const nb = (await db().from("bookings").select("*").eq("id", b.id).single()).data as Booking;
   const courts = await getCourts();
   await logAction(admin, "Edited", b.ref, `Now ${court.name}, ${n.date} ${n.hours.join(",")}`);

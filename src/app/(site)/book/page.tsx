@@ -6,6 +6,7 @@ import ClassRegistration from "@/components/book/ClassRegistration";
 import { ClassSkel, CourtSkel } from "@/components/book/BookSkeleton";
 import { PageTop } from "@/components/ui";
 import { getCourts, getEquipment } from "@/lib/catalog";
+import { courtPhotos } from "@/lib/courtPhotos";
 import { bookWindow } from "@/lib/availability";
 import { bookableClasses, openClassCount } from "@/lib/flows/classes";
 import { readToken } from "@/lib/links";
@@ -78,7 +79,7 @@ async function CourtPanel({ sp, withAvail }: { sp: Q; withAvail: boolean }) {
   return (
     <>
       {claimError ? <div className="banner" style={{ marginBottom: 16 }}>{claimError}</div> : null}
-      <BookingFlow courts={courts} items={items} today={today} max={max} avail={avail} initCourt={claim ? undefined : validCourt} initDate={claim ? undefined : validDate} claim={claim} />
+      <BookingFlow courts={courts} photos={Object.fromEntries(courts.map((c) => [c.id, courtPhotos(c.id)]))} items={items} today={today} max={max} avail={avail} initCourt={claim ? undefined : validCourt} initDate={claim ? undefined : validDate} claim={claim} />
     </>
   );
 }

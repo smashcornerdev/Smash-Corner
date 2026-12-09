@@ -3,6 +3,7 @@ import Link from "next/link";
 import CartList from "@/components/book/CartList";
 import { PageTop } from "@/components/ui";
 import { cartLines } from "@/lib/flows/cartview";
+import { courtPhotos } from "@/lib/courtPhotos";
 import { peso } from "@/lib/format";
 import { sessionId } from "@/lib/session";
 import { fmtDate } from "@/lib/time";
@@ -26,7 +27,7 @@ export default async function CartPage() {
       <PageTop eyebrow="Cart" title="Your cart" lead="Each slot is held for you until its timer runs out." />
       <section className="wrap" style={{ paddingBlock: "24px 60px" }}>
         <div className="book-grid">
-          <CartList lines={lines} />
+          <CartList lines={lines.map((l) => ({ ...l, photo: courtPhotos(l.courtId).find(Boolean) ?? null }))} />
           <aside className="summary">
             <h4>Order total</h4>
             {lines.map((l) => <div className="line" key={l.id}><span>{l.court}<br /><small>{fmtDate(l.date)}</small></span><span className="tabnum">{peso(l.total)}</span></div>)}

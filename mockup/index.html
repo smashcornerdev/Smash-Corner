@@ -1,7 +1,7 @@
 <title>Smash Corner Demo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Lexend+Deca:wght@400;500;600;700&family=Unbounded:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Fredoka:wght@400&family=Lexend+Deca:wght@400;500;600;700&family=Unbounded:wght@400;700;800;900&display=swap">
 <style>
 /* Layout: Indian Wells Green court-floor canvas with blue-violet cards; clipped-corner "badge" blocks from the logo; yellow-green = action, purple = structure */
 :root{
@@ -97,6 +97,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn-black:hover{color:var(--fg)}
 .btn-ghost{background:transparent;color:var(--brand-lavender);box-shadow:inset 0 0 0 2px var(--brand-lavender)}
 .btn-ghost:hover{background:var(--brand-lavender);color:var(--on-accent)}
+/* Section-title buttons ("Court details", "Full gallery"; v6.86), which sit on the background photo: no fill, black outline and
+   black letters; on hover they fill with lavender (text stays black, the border trace draws in black). Ghost buttons on dark
+   cards and panels keep the lavender outline above, since black would vanish there. */
+.sec-head .btn-ghost{color:#050505;box-shadow:inset 0 0 0 2px #050505}
+.sec-head .btn-ghost:hover{background:var(--brand-lavender);color:var(--on-accent)}
+/* phones (below 700px, v6.97): back to the lavender outline + lavender text, like the other ghost buttons */
+@media (max-width:699px){.sec-head .btn-ghost{color:var(--brand-lavender);box-shadow:inset 0 0 0 2px var(--brand-lavender)}}
 .btn-text{background:none;color:var(--fg);text-decoration:underline;text-underline-offset:3px}
 .btn-text:hover{background:var(--surface-raised)}
 .btn-danger{background:var(--bad);color:var(--bg)}
@@ -208,6 +215,25 @@ textarea.inp{min-height:96px;resize:vertical}
 .court-card .meta{display:flex;justify-content:space-between;gap:12px;font-size:.88rem;color:var(--muted)}
 .court-card .price{font-family:var(--display);color:var(--accent);font-size:1.1rem}
 .court-card .btn{margin-top:auto;align-self:flex-start}
+/* Court card photo carousel (v7.10; courtShots() + the cs-step action): 4:3 slides that slide sideways, round ‹ › arrows on
+   the left/right edges, dots at the bottom centre. Photos fill the frame (cropped to 4:3). The slides are stacked; only .on
+   shows, and the change animation (v7.11) shows two at once while one pushes the other out. */
+.cphotos{position:relative;overflow:hidden;aspect-ratio:4/3;touch-action:pan-y}
+.cphotos-slide{position:absolute;inset:0;visibility:hidden;overflow:hidden}
+.cphotos-slide.on{visibility:visible}
+.cphotos-slide>.ph{height:100%;aspect-ratio:auto}
+.cphotos-img{background:var(--surface)}
+.cphotos-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cphotos-nav{position:absolute;top:50%;translate:0 -50%;z-index:2;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgb(0 0 0 / .6);color:#fff;font-size:1rem;cursor:pointer;transition:background-color .15s ease,color .15s ease;z-index:3}
+.cphotos-nav.prev{left:10px}.cphotos-nav.next{right:10px}
+.cphotos-nav:hover{background:var(--brand-lavender);color:var(--on-accent)}
+.cphotos-nav:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.cphotos-dots{position:absolute;bottom:10px;left:50%;translate:-50% 0;z-index:3;display:flex;gap:6px;padding:5px 8px;border-radius:999px;background:rgb(0 0 0 / .5)}
+.cphotos-dots span{width:7px;height:7px;border-radius:4px;background:rgb(255 255 255 / .45);transition:width .35s cubic-bezier(.33,1,.68,1),background-color .2s ease}
+.cphotos-dots span.on{width:18px;background:#fff} /* v7.11: the active dot stretches into a pill */
+.cphotos-nav>span{display:grid;place-items:center} /* the chevron's wrapper, nudged by the click animation (v7.11) */
+.cphotos .ph-tag{bottom:auto;top:10px}
+@media (prefers-reduced-motion:reduce){.cphotos-dots span{transition:none}}
 .feat{display:flex;flex-direction:column;gap:12px;padding:24px;background:var(--surface);border:1px solid var(--line)}
 .feat .ic{width:44px;height:44px;color:var(--brand-lavender)}
 .feat:nth-child(even) .ic{color:var(--brand-olive)}
@@ -375,6 +401,10 @@ html[data-phase="2"] .p1{display:none!important}
 .pick .b{padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 .pick .b b{font-weight:600}
 .pick .b small{color:var(--muted)}
+/* Book court picker (v7.13): a div holding the photo carousel (same as the court cards) and a button; a click anywhere but the arrows picks */
+.pick.pick-court{overflow:hidden}
+.pick-court>button.b{all:unset;box-sizing:border-box;cursor:pointer;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.pick-court>button.b:focus-visible{outline:2px solid var(--focus);outline-offset:-4px}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
 .days>*{min-width:0}
 @media (max-width:640px){.days{grid-template-columns:repeat(4,1fr)}}
@@ -585,14 +615,14 @@ body.gate-mode .site-head,body.gate-mode .site-foot{display:none}
 .branch-chip b{font-weight:600}
 .branch-chip:hover{color:var(--accent)}
 /* customer accounts (Phase 2) */
-.acct-btn{display:grid;place-items:center;width:42px;height:42px;background:var(--surface-2);border:0;border-radius:10px;color:var(--fg);cursor:pointer;padding:0}
+.acct-btn{display:grid;place-items:center;width:42px;height:42px;background:transparent;border:1px solid transparent;border-radius:12px;color:var(--fg);cursor:pointer;padding:0;transition:color .25s ease,background-color .25s ease,border-color .25s ease}
 .acct-btn:hover{color:var(--accent)}
-.acct-btn.in{background:var(--brand-lavender);color:var(--on-accent);border-radius:50%}
-.acct-btn.in:hover{background:var(--accent);color:var(--on-accent)}
-/* header account button: always the user icon (no initials); signed in = filled lavender circle */
+/* v7.48: signed out = just the icon; signed in = frosted-glass square with soft corners */
+.acct-btn.in{background:rgb(255 255 255 / .1);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);border-color:rgb(255 255 255 / .22);box-shadow:inset 0 1px 0 rgb(255 255 255 / .12);color:var(--fg)}
+.acct-btn.in:hover{background:rgb(255 255 255 / .16);border-color:rgb(255 255 255 / .32);color:var(--accent)}
+/* header account button: always the user icon (no initials); signed in = frosted square */
 .acct-btn .ini{display:none}
-.acct-btn .ini,.acct-av{font-family:var(--sport);font-weight:800;letter-spacing:.04em}
-.acct-av{display:grid;place-items:center;flex:0 0 52px;height:52px;border-radius:50%;background:var(--brand-lavender);color:var(--on-accent);font-size:1.2rem}
+.acct-btn .ini{font-family:var(--sport);font-weight:800;letter-spacing:.04em}
 .acct-grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
 .acct-card{position:sticky;top:96px}
 .acct-lines{display:flex;flex-direction:column;gap:12px;font-size:.92rem}
@@ -781,6 +811,8 @@ body.gate-mode .site-head,body.gate-mode .site-foot{display:none}
 .chip{background:var(--surface-2);border:1px solid var(--line);color:var(--fg);padding:.35em .7em;font-size:.8rem;cursor:pointer}
 .chip:hover{border-color:var(--accent);color:var(--accent)}
 .empty{padding:40px 20px;text-align:center;color:var(--muted);border:2px dashed var(--line);display:flex;flex-direction:column;gap:12px;align-items:center}
+/* public empty-state lines (v7.05): Unbounded Regular in white so they read on the photo */
+body:not(.admin-mode) .empty>p{margin:0;font-family:"Unbounded",sans-serif;font-weight:400;font-size:1rem;line-height:1.5;color:#fff}
 
 /* ---------- Vibe layer: sporty, family-friendly, fun yet competitive (spec §14, v4.23) ---------- */
 /* Sharp sporty pieces (cut corners, diagonals, condensed scoreboard type) balanced with soft rounded ones (cards, pills, stickers) */
@@ -799,8 +831,37 @@ h1{font-weight:900}
 .hero h1,.page-top h1,.sec-head h2,.cta-band h2,.gal-sh h2,.done-hero h1{transform:skewX(-6deg);transform-origin:left center}
 .sec-head h2::after{content:"";display:block;width:56px;height:6px;margin-top:14px;background:var(--brand-chartreuse);border-radius:3px}
 /* Eyebrows become sticker tags with a ball dot */
-.eyebrow{display:inline-flex;align-items:center;gap:8px;width:fit-content;max-width:100%;font-family:var(--sport);font-weight:700;font-size:.92rem;letter-spacing:.12em;line-height:1.3;padding:.22em .9em .22em .6em;border:2px solid var(--brand-lavender);border-radius:999px}
-.eyebrow::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--brand-chartreuse);flex-shrink:0}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;width:fit-content;max-width:100%;font-family:var(--sport);font-weight:700;font-size:.92rem;letter-spacing:.12em;line-height:1.3;padding:.22em .9em;border:2px solid #050505;border-radius:999px;background:var(--brand-lavender);color:#050505} /* solid lavender pill, near-black text (v6.78), thin near-black outline (v7.44; was a lavender border, so the outline shows without changing the pill's size) */
+/* the pill no longer has a chartreuse dot before its text (removed v6.77) */
+/* Black outlines on text that sits straight on the background photo (v6.77), drawn under the fill (paint-order) so the letters keep
+   their shape: section titles at .08em like the hero headline; small text (hero lead + facts row, section and page-top leads) at .14em
+   so the outline is still visible at body size */
+.sec-head h2{-webkit-text-stroke:.08em #000;paint-order:stroke fill}
+/* page titles get the same black outline (v7.04); not in the admin console */
+body:not(.admin-mode) h1{-webkit-text-stroke:.08em #000;paint-order:stroke fill}
+.hero .lead,.hero-facts li{-webkit-text-stroke:.14em #000;paint-order:stroke fill}
+/* Section + page intro lines as a tennis court block (v6.89 on Home "Our Courts"; every section + page intro since v7.01): the
+   line sits on a yellow-green court seen end-on: white side lines, a baseline with its centre mark, rounded bottom corners; a
+   crosshatched net (::before) with a white headband runs across the top, wider than the court, held by two dark posts with
+   yellow caps (::after). Soft rounded Fredoka text. The whole block is drawn at 80% (zoom). */
+.sec-head .lead,.page-top .lead{position:relative;width:fit-content;max-width:62ch;margin:36px 14px 6px;
+  padding:22px 34px 30px;color:#fff;
+  font-family:"Fredoka",var(--body);font-weight:400;font-size:1.35rem;line-height:1.35;letter-spacing:.005em;
+  border:0;border-radius:0 0 10px 10px;zoom:.8;
+  background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85)) left 12px top 0/2px calc(100% - 12px) no-repeat,
+    linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85)) right 12px top 0/2px calc(100% - 12px) no-repeat,
+    linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85)) left 12px bottom 12px/calc(100% - 24px) 2px no-repeat,
+    linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85)) center bottom 14px/2px 10px no-repeat,
+    #3b6e3b} /* green court (v7.03; yellow-green in v6.92–v7.02) */
+.sec-head .lead::before,.page-top .lead::before{content:"";position:absolute;top:-21px;left:-14px;right:-14px;height:22px;pointer-events:none;
+  border-top:5px solid #fff;border-bottom:3px solid #24163f;background-color:#24163f; /* white headband along the top, like a real net */
+  box-shadow:inset 0 2px 0 #24163f; /* thin dark line under the headband so it reads apart from the mesh */
+  background-image:repeating-linear-gradient(45deg,#fff 0 1.5px,transparent 1.5px 7px),repeating-linear-gradient(-45deg,#fff 0 1.5px,transparent 1.5px 7px)}
+.sec-head .lead::after,.page-top .lead::after{content:"";position:absolute;top:-29px;left:-22px;right:-22px;height:40px;pointer-events:none;
+  background:linear-gradient(var(--brand-chartreuse),var(--brand-chartreuse)) left top/9px 5px no-repeat,
+    linear-gradient(#24163f,#24163f) left 0 top 5px/9px 35px no-repeat,
+    linear-gradient(var(--brand-chartreuse),var(--brand-chartreuse)) right top/9px 5px no-repeat,
+    linear-gradient(#24163f,#24163f) right 0 top 5px/9px 35px no-repeat}
 /* Buttons: chunky condensed caps, logo cut corner + soft radius */
 .btn{font-family:var(--sport);font-weight:700;font-size:1.08rem;letter-spacing:.06em;text-transform:uppercase;padding:.7em 1.5em;border-radius:12px;clip-path:polygon(14px 0,100% 0,100% 100%,0 100%,0 14px);transition:background-color .15s ease,color .15s ease}
 /* Mockup only: buttons and the court picker do not move on hover or click (the build keeps the springy lift, spec §4) */
@@ -823,18 +884,28 @@ h1{font-weight:900}
 .hero-band{background:none}
 /* Site-wide parallax background (v6.28) */
 #parallaxBg{position:fixed;inset:0;z-index:-10;overflow:hidden;pointer-events:none}
-#parallaxBg .img{--pbg-src:url("../public/images/scbgphoto3.jpg");--pbg-ratio:1.5004;--pbg-start:.3;--pbg-src-m:url("../public/images/scbgphoto1.jpg");--pbg-ratio-m:.6665;--pbg-span-m:1.25;--pbg-start-m:0;transition:transform .4s cubic-bezier(.33,1,.68,1)}
+#parallaxBg .img{--pbg-src:url("../public/images/scbgphoto5.png");--pbg-ratio:1.7778;--pbg-scale:1;--pbg-fade-x:0%;--pbg-start:.3;--pbg-src-m:url("../public/images/scbgphoto6.png");--pbg-ratio-m:.5625;--pbg-span-m:1.25;--pbg-start-m:0;--pbg-span-t:1.1;transition:transform .4s cubic-bezier(.33,1,.68,1)}
 /* Parallax background photo box (spec §4; the script below moves it on scroll).
    Desktop/tablet: full width at the photo's own proportions, top START above the screen. */
-#parallaxBg .img{position:relative;width:100%;aspect-ratio:var(--pbg-ratio);background:var(--pbg-src) center/100% 100% no-repeat;transform:translateY(calc(var(--pbg-start) * -100%));will-change:transform}
+#parallaxBg .img{position:relative;width:calc(var(--pbg-scale,1) * 100%);margin-inline:auto;-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--pbg-fade-x,0%),#000 calc(100% - var(--pbg-fade-x,0%)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--pbg-fade-x,0%),#000 calc(100% - var(--pbg-fade-x,0%)),transparent);aspect-ratio:var(--pbg-ratio);background:var(--pbg-src) center/100% 100% no-repeat;transform:translateY(calc(var(--pbg-start) * -100%));will-change:transform}
 #parallaxBg .img::after{content:"";position:absolute;left:0;right:0;bottom:0;height:33.33%;background:linear-gradient(to bottom,transparent,#000)}
 /* Phones (v6.44; own photo v6.45; fills the screen + pans top→bottom v6.48): the phone photo (--pbg-src-m) at least
    --pbg-span-m screens tall and at least the screen's width, centred sideways (sides trimmed), its top --pbg-start-m above the screen (v6.49).
    The script pans it up so its bottom edge meets the screen's bottom by the end of the page. No fades: it fills the screen. */
-@media (max-width:699px){
+@media (max-width:699px),(orientation:portrait){
   #parallaxBg .img{--pbg-mh:max(100vw / var(--pbg-ratio-m), 100vh * var(--pbg-span-m));position:absolute;top:0;left:50%;height:var(--pbg-mh);
     width:calc(var(--pbg-mh) * var(--pbg-ratio-m));margin-left:calc(var(--pbg-mh) * var(--pbg-ratio-m) / -2);aspect-ratio:auto;
-    background-image:var(--pbg-src-m);transform:translateY(max(calc(var(--pbg-start-m) * var(--pbg-mh) * -1), calc(100vh - var(--pbg-mh))))}
+    background-image:var(--pbg-src-m);-webkit-mask-image:none;mask-image:none;transform:translateY(max(calc(var(--pbg-start-m) * var(--pbg-mh) * -1), calc(100vh - var(--pbg-mh))))}
+  #parallaxBg .img::after{display:none}
+}
+/* Boxy landscape screens, e.g. an iPad held sideways (4:3), v7.08: a full-width 16:9 photo is shorter than the screen, so its
+   bottom faded into a large black band. Here the desktop photo instead fills the screen height, --pbg-span-t screens tall
+   (at least the screen width), centred with its sides trimmed and no bottom fade; the script pans it up so its bottom edge
+   meets the screen's bottom by the end of the page. Keep the query in step with the script below. */
+@media (min-width:700px) and (orientation:landscape) and (max-aspect-ratio:16/9){
+  #parallaxBg .img{--pbg-th:max(100vw / var(--pbg-ratio), 100vh * var(--pbg-span-t,1.1));position:absolute;top:0;left:50%;height:var(--pbg-th);
+    width:calc(var(--pbg-th) * var(--pbg-ratio));margin-left:calc(var(--pbg-th) * var(--pbg-ratio) / -2);aspect-ratio:auto;
+    -webkit-mask-image:none;mask-image:none;transform:none}
   #parallaxBg .img::after{display:none}
 }
 #parallaxBg .scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
@@ -864,6 +935,8 @@ body.admin-mode #parallaxBg .scrim{background:rgba(0,0,0,.65)} /* v6.59: admin c
 }
 .hero h1{transform-origin:center}
 .hero h1 .ln:last-child{color:var(--brand-chartreuse)} /* "Play it." */
+/* Hero headline: black outline around the letters (v6.73). paint-order draws the stroke under the fill, so only the outer half shows and the letters keep their shape; works on the clipped "shine" line too */
+.hero h1 .ln{-webkit-text-stroke:.08em #000;paint-order:stroke fill}
 .hero .lead{margin-inline:auto}
 .hero-cta{justify-content:center}
 .quick{width:100%;margin-inline:auto;text-align:left;grid-template-columns:1fr 1fr;align-items:start}
@@ -932,14 +1005,23 @@ body.admin-mode #parallaxBg .scrim{background:rgba(0,0,0,.65)} /* v6.59: admin c
 .mode-sw button,.mode-sw .c{border-radius:999px}
 .gal-tabs button{border-radius:999px}
 .gal-tabs button.on{box-shadow:inset 0 0 0 2px var(--brand-lavender)}
-/* Gallery (v6.52): one uncropped masonry layout of all photos, no sections/tabs; 4:3 placeholder until a photo loads */
-.gal-all{columns:4;column-gap:10px;padding-block:8px 64px}
-.gal-all button{all:unset;cursor:zoom-in;display:block;break-inside:avoid;margin-bottom:10px;overflow:hidden;border-radius:12px;background:var(--surface)}
+/* Gallery (v7.34): 8 photos, 4 columns of 2 (1 tall + 1 wide each) that end flush; pairs of columns stack on phones (2 columns of 4) */
+.gal-page{padding-top:28px}
+.gal-all{display:flex;align-items:flex-start;gap:10px;padding-block:8px 64px}
+.gal-pair{flex:1 1 0;min-width:0;display:flex;align-items:flex-start;gap:10px}
+.gal-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:10px}
+.gal-all button{all:unset;cursor:zoom-in;display:block;position:relative;width:100%;overflow:hidden;border-radius:12px;background:var(--surface)}
 .gal-all button:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
-.gal-all img{width:100%;height:auto;display:block}
-.gal-all img:not(.ok){aspect-ratio:4/3}
-@media (max-width:900px){.gal-all{columns:3}}
-@media (max-width:640px){.gal-all{columns:2;column-gap:8px}.gal-all button{margin-bottom:8px}}
+.gal-all img,.gal-court-row img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+/* Courts section (v7.36): per court, its name over a row of 3 square photos */
+/* v7.37: each court sits in a small frame (frosted glass since v7.41, thin light border, rounded) so its name pill reads clearly over the background art */
+.gal-court{display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding:14px;background:rgb(255 255 255 / .1);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgb(255 255 255 / .28);border-radius:18px} /* frame: frosted glass, no colour of its own, the background art blurred through it (v7.41) */
+.gal-court > .eyebrow{font-style:italic;background:#2f6420;border-color:#050505;color:#fff;-webkit-text-stroke:.16em #050505;paint-order:stroke fill} /* court names in Barlow Condensed italic (v7.38); dark green pill (v7.45; a deep shade of the background art's green, was yellow) with white text (v7.40), a 2 px black outline (v7.41) and a thin black outline on the letters (v7.42; drawn behind the fill like the titles' outline, about 1 px shows) */
+.gal-court + .gal-court{margin-top:20px}
+.gal-court:last-child{margin-bottom:64px}
+.gal-court-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+.gal-court-row button{all:unset;cursor:zoom-in;display:block;position:relative;width:100%;overflow:hidden;border-radius:12px;background:var(--surface)}
+@media (max-width:640px){.gal-pair{flex-direction:column}.gal-col{flex:none;width:100%}.gal-all,.gal-pair,.gal-col,.gal-court-row{gap:8px}.gal-court{padding:10px;gap:10px;border-radius:16px}}
 .lb-img{display:block;width:100%;max-height:calc(100svh - 160px);object-fit:contain}
 .teaser .teaser-img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:12px;background:var(--surface)}
 .tbl th,.cal th{font-family:var(--sport);font-size:.88rem;letter-spacing:.1em}
@@ -985,6 +1067,23 @@ html{scroll-behavior:auto!important}
 #splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#000000;overflow:hidden;cursor:pointer}
 #splash svg{width:min(96px,19.2vw);height:auto;overflow:visible}
 html.splash-on,html.splash-on body{overflow:hidden}
+/* Phone held sideways (landscape, v7.06): the screen is only ~320-430px tall, so the header slims down, the hero drops its
+   "fill the first screen" spacing so headline + booking card fit together, page titles shrink with the screen height,
+   and the court cards go 3 across so a court map isn't taller than the screen. ADJUST HERE. */
+@media (orientation:landscape) and (max-height:540px){
+  :root{--head-h:56px}
+  .hero-band{min-height:0}
+  .hero{--hero-head-down:0;--hero-search-up:0;--hero-gap-min:14px;padding-block:14px 18px}
+  .hero h1{font-size:min(clamp(1.6rem,4.4vw,3rem),8.5svh);margin-top:0!important}
+  .hero .hero-book{margin-top:14px}
+  .page-top{padding-block:18px 4px}
+  h1{font-size:min(clamp(1.9rem,5.4vw,4rem),12svh)}
+  .sec-head .lead,.page-top .lead{margin-top:30px}
+  .ticker-track{font-size:1.05rem;padding-block:14px;gap:6px 28px}
+  .ticker-track span:not(:last-child)::after{margin-left:28px}
+  .gal-sec{min-height:300px}
+}
+@media (orientation:landscape) and (max-height:540px) and (min-width:600px){.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.court-card .body{padding:14px 14px 16px}}
 </style>
 <div id="splash" data-splash aria-hidden="true"></div>
 <script>
@@ -1185,12 +1284,12 @@ window.SplashCtl={seek:function(ms){cancelAnimationFrame(raf);render(Math.max(0,
 
 <div id="parallaxBg" aria-hidden="true"><div class="img"></div><div class="scrim"></div><div class="fade"></div></div>
 <script>
-/* Site-wide parallax background (v6.28; whole photo by the bottom v6.30; 30% start v6.32; photo3 + 20% start v6.33; full width v6.35; PNG v6.36; starts at the top v6.37; new JPG v6.38; 30% start + darker v6.39; phone framing v6.44; phone photo v6.45; whole photo on phones v6.46; scbgphoto1 on phones v6.47; fills + pans on phones v6.48): the photo drifts up as the page scrolls; still with reduced motion */
+/* Site-wide parallax background (v6.28; whole photo by the bottom v6.30; 30% start v6.32; photo3 + 20% start v6.33; full width v6.35; PNG v6.36; starts at the top v6.37; new JPG v6.38; 30% start + darker v6.39; phone framing v6.44; phone photo v6.45; whole photo on phones v6.46; scbgphoto1 on phones v6.47; fills + pans on phones v6.48; scbgphoto4 v6.70; portrait PNG v6.72; scbgphoto5 v6.75; full width again v6.76): the photo drifts up as the page scrolls; still with reduced motion */
 (function(){
   var el=document.querySelector('#parallaxBg .img');
   if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var f=0;
-  function upd(){f=0;var s=document.documentElement.scrollHeight-innerHeight;var p=s>0?Math.min(Math.max(scrollY/s,0),1):0;var h=el.offsetHeight,v=innerHeight,a,b;if(matchMedia('(max-width:699px)').matches){b=Math.min(v-h,0);a=Math.max(-0*h,b);}else{a=-h*.3;b=Math.min(v-h,a-h*.15);}el.style.transform='translateY('+(a+p*(b-a))+'px)';}
+  function upd(){f=0;var s=document.documentElement.scrollHeight-innerHeight;var p=s>0?Math.min(Math.max(scrollY/s,0),1):0;var h=el.offsetHeight,v=innerHeight,a,b;if(matchMedia("(min-width:700px) and (orientation:landscape) and (max-aspect-ratio:16/9)").matches){a=0;b=Math.min(v-h,0);}else if(matchMedia("(max-width:699px),(orientation:portrait)").matches){b=Math.min(v-h,0);a=Math.max(-0*h,b);}else{a=-h*.3;b=Math.min(v-h,a-h*.15);}el.style.transform='translateY('+(a+p*(b-a))+'px)';}
   function sch(){if(!f)f=requestAnimationFrame(upd);}
   upd();addEventListener('scroll',sch,{passive:true});addEventListener('resize',sch);
 })();
@@ -1464,6 +1563,25 @@ function ph(kind,tone,label,extra){
   return '<div class="ph t-'+tone+(extra?' '+extra:'')+'" role="img" aria-label="'+esc(label)+'"><svg viewBox="0 0 400 300" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'+ART[kind]+'<\/svg><span class="ph-tag">Photo placeholder</span></div>';
 }
 const courtArt=c=>c.type==='tennis'?'tennis':'pickle';
+/* Court card photo carousel (v7.10): 3 photo slots per court (placeholders in the mockup), ‹ › arrows wrap round, dots show which one */
+/* photo change (v7.11; GSAP photoSwap in the build): the new photo pushes in from the side being moved toward (0.6 s) settling from a
+   slight zoom, the old one drifts a third of the way back and dims; the arrow nudges. Reduced motion: a quick crossfade. */
+function csStep(w,d,arrow){
+  const sl=[...w.querySelectorAll('.cphotos-slide')],cur=+w.dataset.cur,k=(cur+d+sl.length)%sl.length,from=sl[cur],to=sl[k];
+  sl.forEach(s=>{s.getAnimations({subtree:true}).forEach(a=>a.cancel());s.style.cssText='';});
+  const rm=matchMedia('(prefers-reduced-motion: reduce)').matches,E='cubic-bezier(.65,0,.35,1)';
+  from.style.visibility='visible';from.style.zIndex=1;to.style.zIndex=2;
+  w.dataset.cur=k;from.classList.remove('on');to.classList.add('on');
+  w.querySelectorAll('.cphotos-dots span').forEach((s,j)=>s.classList.toggle('on',j===k));
+  const end=()=>{from.style.cssText='';to.style.cssText='';};
+  if(rm){to.animate([{opacity:0},{opacity:1}],{duration:250,easing:'ease-out'}).onfinish=end;return;}
+  to.animate([{transform:'translateX('+(100*d)+'%)'},{transform:'none'}],{duration:600,easing:E}).onfinish=end;
+  to.firstElementChild.animate([{transform:'scale(1.12)'},{transform:'none'}],{duration:800,easing:'cubic-bezier(.33,1,.68,1)'});
+  from.animate([{transform:'none'},{transform:'translateX('+(-35*d)+'%)'}],{duration:600,easing:E});
+  from.firstElementChild.animate([{opacity:1},{opacity:.35}],{duration:600,easing:E});
+  if(arrow)arrow.animate([{transform:'translateX('+(5*d)+'px)'},{transform:'none'}],{duration:450,easing:'cubic-bezier(.34,1.8,.64,1)'});
+}
+function courtShots(c,tone){return '<div class="cphotos" role="group" aria-roledescription="carousel" aria-label="'+esc(c.name)+' photos" data-cur="0">'+[1,2,3].map(n=>'<div class="cphotos-slide'+(n===1?' on':'')+'">'+ph(courtArt(c),tone,c.name+', photo '+n+' (placeholder)')+'</div>').join('')+'<button type="button" class="cphotos-nav prev" data-act="cs-step" data-v="-1" aria-label="Previous photo"><span>'+AH('l')+'</span></button><button type="button" class="cphotos-nav next" data-act="cs-step" data-v="1" aria-label="Next photo"><span>'+AH()+'</span></button><div class="cphotos-dots" aria-hidden="true"><span class="on"></span><span></span><span></span></div></div>';}
 const IC={
   bolt:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/><\/svg>',
   cal:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/><\/svg>',
@@ -1798,7 +1916,7 @@ const isOpen=()=>!!$('#overlay').firstChild;
 const TITLES={home:'Tennis & Pickleball Courts in Quezon City',courts:'Courts',book:'Book a Court',gallery:'Gallery',programs:'Programs & Events',events:'Programs & Events',faq:'Contact',contact:'Contact',cart:'Your Cart',pay:'Booking Request',payment:'Payment',done:'Request Sent',policy:'Booking Policy',admin:'Admin Console'};
 function pageTop(eyebrow,title,lead){return '<section class="wrap page-top"><p class="eyebrow">'+eyebrow+'</p><h1 class="rise" style="margin-top:10px">'+title+'</h1>'+(lead?'<p class="lead">'+lead+'</p>':'')+'</section>';}
 function courtCard(c,i){
-  return '<article class="badge court-card rv"><div class="in">'+ph(courtArt(c),['lime','lav','dark'][i%3],c.name+' photo')+'<div class="body"><h3>'+c.name+'</h3><div class="meta"><span>'+c.min+'–'+c.max+' players · '+c.surface+'</span></div><p class="muted" style="font-size:.86rem;margin:2px 0 0">'+c.note+'</p><div class="price">'+peso(c.rate)+'<span class="muted" style="font-family:var(--body);font-size:.85rem"> / hour</span></div><p class="muted" style="font-size:.9rem">'+(c.type==='tennis'?'Regulation dimensions and a consistent bounce, suited to singles, doubles and coaching drills.':'Official dimensions on a cushioned surface that is easier on the knees. Ideal for doubles and open play.')+'</p><button class="btn btn-ghost btn-sm" data-act="book-court" data-id="'+c.id+'">Book this court</button></div></div></article>';
+  return '<article class="badge court-card rv"><div class="in">'+courtShots(c,['lime','lav','dark'][i%3])+'<div class="body"><h3>'+c.name+'</h3><div class="meta"><span>'+c.min+'–'+c.max+' players · '+c.surface+'</span></div><p class="muted" style="font-size:.86rem;margin:2px 0 0">'+c.note+'</p><div class="price">'+peso(c.rate)+'<span class="muted" style="font-family:var(--body);font-size:.85rem"> / hour</span></div><p class="muted" style="font-size:.9rem">'+(c.type==='tennis'?'Regulation dimensions and a consistent bounce, suited to singles, doubles and coaching drills.':'Official dimensions on a cushioned surface that is easier on the knees. Ideal for doubles and open play.')+'</p><button class="btn btn-ghost btn-sm" data-act="book-court" data-id="'+c.id+'">Book this court</button></div></div></article>';
 }
 function vHome(){
   const tick='<span>Tennis</span><span>Pickleball</span><span>Open 7 AM daily</span><span>Book online</span><span>Rent equipment</span><span>Quezon City</span>';
@@ -1824,18 +1942,37 @@ function vHome(){
 }
 function vCourts(){
   return pageTop('Courts','Pick your surface','One tennis court and two pickleball courts, all lit for evening play. Compare player limits and rates, then book the one that suits your game.')+
-  '<section class="sec wrap" style="padding-top:28px"><div class="g3">'+COURTS.map((c,i)=>'<article class="badge court-card rv"><div class="in">'+ph(courtArt(c),['lime','lav','dark'][i],c.name)+'<div class="body"><h3>'+c.name+'</h3><dl class="spec"><dt>Players</dt><dd>'+c.min+'–'+c.max+'</dd><dt>Lights</dt><dd>Until 10:00 PM</dd><dt>Rate</dt><dd class="lime">'+peso(c.rate)+' / hour</dd><dt>Note</dt><dd>'+c.note+'</dd></dl><button class="btn btn-ghost btn-sm" data-act="book-court" data-id="'+c.id+'">Book this court</button></div></div></article>').join('')+'</div></section>'+
+  '<section class="sec wrap" style="padding-top:28px"><div class="g3">'+COURTS.map((c,i)=>'<article class="badge court-card rv"><div class="in">'+courtShots(c,['lime','lav','dark'][i])+'<div class="body"><h3>'+c.name+'</h3><dl class="spec"><dt>Players</dt><dd>'+c.min+'–'+c.max+'</dd><dt>Lights</dt><dd>Until 10:00 PM</dd><dt>Rate</dt><dd class="lime">'+peso(c.rate)+' / hour</dd><dt>Note</dt><dd>'+c.note+'</dd></dl><button class="btn btn-ghost btn-sm" data-act="book-court" data-id="'+c.id+'">Book this court</button></div></div></article>').join('')+'</div></section>'+
   '<section class="sec wrap" style="padding-top:0"><div class="sec-head"><div class="stack"><p class="eyebrow">Facilities & Amenities</p><h2>Everything off court</h2></div></div><div class="g3">'+
     [['park','Parking','On-site parking for players and guests during your booking.'],['shower','Shower & Bathrooms','Clean showers and restrooms to freshen up after a game.'],['wifi','Free Wi-Fi','Complimentary Wi-Fi across the courts and lounge.'],['seat','Waiting Lounge','A shaded seating area to rest between games or watch a match.']].map(a=>'<div class="amen rv">'+IC[a[0]]+'<div><h4>'+a[1]+'</h4><p class="muted" style="font-size:.9rem;margin-top:4px">'+a[2]+'</p></div></div>').join('')+'</div></section>';
 }
 /* Gallery photos (v6.52): Google Drive file ids from the client's public folder (same list as src/data/gallery.json); no sections */
 const GAL=['17QV9DG638dpOt2FrAZ3MD8htyx0MpMzO','1UEqH6mQ_2z_K9BqLgoXJkSFryXdlNLYe','11d5Uu8zETYbBS8W_i-mrZw-OXrwG7y4v','1PvD96eebPDh89qXPiA7deo4BDGpQvasN','1eHkX5OI0VWFTbieoBy5y7wko8Ynr1p_V','1pfw6onN23Po-CtAxBzfXYC1O546CxKbj','1ruTpfXizrpdrpj0bgMbs-MllF-yegSC3','1wWuwpiY88bdhDW6c4c7RwtGUGtBeah0I','1nGIfAvYB15_FjwaAPPKDzF446Mtspznu','1i2ImtmPlXq-jfcSy3TIzP99jbOW8y50z','1cXrInN1xehieC3A-ZfXUMYvSVUNXFMPU','1jvbUfGytHX82HGLpaDxthLcoy9aBVySg','1KW0j3-2_YjVNlJZ7kMT7C_D3jpSSz8xN','1pQkLzzVqCSzyOMj9t_FLb3tTrKmk6TmA','1jYmIO09Ijfa4qfVDaC0GMn-Tjl-J6qHb','1EyVydhnI5YP0BjeAHwDx_gv9VJvSufS1','1r0kY88-hlkIuNYf4H3n2hKFgA3xu48oc','1YZV6LNEJKtK0PZkbtwk6qsUOENhk27OJ','14-OrLxTGm-FpoRFekfuQxoKkOAI1zYZY','1VSlqI83uOUsKo4ccTK5Pz1rclHEHZL1L','1ZZ4Lr8Fb7CKJerSttTGVKssXwM6oyivw','1_uZUCMsCdvFf4Y6_6zo0lP3-7yVjTF5I','1MMUOpHjyy4S3R_qaiKasnaqBmp0sWlQO','19eaT-OzZvCFrGwreQC40unEjT5CK3MHJ','1J9NdcpGgfhOe2vy9Fd-_QHq6O16dsjGN','1VTYd_p6QpYOnRC4eGI1bCtQhrHKuwDK1','1yujDGviDPIECwyuZqzZCr0CEbqeC3iPV','12bjCUKvVfgQKDF1T3MQwNTwjAVMa6feq','11sEIEQ5EFVRvcmncJpATR-wvVh3DTSVA','1je_qGBiOGKDzaqU18BBiTvPu_Bo4uH9e','1xHYi0ASGhGoBRywo5T2Sx6Nlcc4zNOhh','137ENMHy1zaJl9bB3O2a5TT9_iBj7fRv3','1ux-hdYDCiGqbn88dxdDRh1OYKEGUzbZY','1n24Fzo11YzksbZJetTD-XTlwr-LkcWgG','1kA--ggfCOEgvbeQh0E8qJlkxjo53avE0','1yHMNPQr26luhPZmSiw5-gtObSD66g5F5','1W9kTS0Jxt5WzRwKdSkT2s4lY94Guux5N','1RUXDpdQEVoHeD2mN-GJCq-WLH6VQMWjX','1AM3-E-Jbmyl7w73EQDsPf7BWQZp0xjuc','1NTPGcn6xatID0vZ3OPGcLqfQW-MZChOb','1TxXJnxO-C5vf045AzHO0-7J-vvGnv3E1','1JEPjG9TcxQEQYKxVXaOu1UqUx_a9tgh1','1Z3tmIq80NrBDP68jEscM42oN362FlGq_','1gkXlqiN78g2gHU2-hsvC7VF_8EGoprKI','1bkR97WuwF0Q6LsRRnnDE33eFyhVqLUnd','1E9H_Izq3aE4ZH0Sv_ioHjih03KChMNV9','1NFppzoZcKbxhS4Dr17pqdEOE1OCkhp5a','1h2Qy2nKmIXKx9IesCvCJSRktpTL80WZo','1kdNNviwksQEruWDzEGT473ItD-E51CGt','1CIdKsECY3vI28U7GAmkyaZcHbm2QWLUO','1ANvdw5O7lCzpuQqxTIjUDiXhFQGO2ZBJ','1rgqN_OFyR1UEIyHOm1W-q0mTL8YAFHqJ','17T39Ov0O3mAu9cosBCQcRjd8qoQ3AnmG','19ceypzOcUEH8F1f2kDXvDkJ7B0uaG5sT','1JyIue7jJm9yniS952Y7JR3Hg9hO91YMP','1GBwS5lzy99Cxaa2TuddeAdnvKaylS5tn','1xbbwjZva-JPDlqaRMjaPLbU8aURkTHzE','1WdeoDMSNyBSyKclnEsLXyXr-14T5Q1nF','1c_iR4nVzVYm8W46fb2NnlXNEkpfQBZ8_','19Y3j2H4k6jFcd82_oKnR2IvR9tPtwcEz','1fKpytzWjB2Af7lQ21tUjaJvIbD91Pjh2','1xEgHRc-CzrDtAJG54NhrTvPzDGyuapq3','1TS0ZqwzT3LP8R4JIr1-Sy98dOUiNTGpo','1hT07W0zSlXQFYZbem3lGMdBbIJ1vWLK0','1gI7FSCtQerlzB6vaczM7kYqPB9uMUf0s','1pSp1DgcCClnlCZ2gLvcFvM88kueORW0y','1rHnlJYv6AWIyxvB6adOfpg-KiOjmZrsD','1HUA3dzS98-OEyoxJPVFTV_5S-_DZTDfn','1gDgg_lmiE_HE0EoE-C3bm39BbXmyh7n6','1sDywHODM_RQFgJuYGCHAIPVA-oyCZyd8','12SlBuIjcgV5DVHZmAMuveHZBe5QOLsri','1Mm6xBxmCln3Vb2eokQdun0L90Tp2fIxl','1nxSgEqjuvK9jAOMA1cwss-em71D4CbVR','1oBdoV2wWbtgVZ2ysU3clC4gdOnEtiGiC','1xhpDDWENLqXd0yI5_Wpi-GjzNDTKgk2-','1nqaPE9DA1ntWcfEDpr3Hi5iDs_6jllyO','1OQLxs19gHq6mLC7mCm1a4a3LfIgGGZbw','1ueDXahyQ-DUrO5FfaCpKC9Ndpxepznme','16-5UtNj0dBj8xtaqbWugK9DiihXmF-9z','1I8aaViCBjdOsuNrL1EcP87FG_4f1hOax','15i53m9BeOsdokHLxUvyw9I1emrGmv0MV','1AV1Lcbe1C2Me6l9N1t91-DuVpK6ssw60','17w8xmb83fEBY9t-5fe9YPLTjDuEX2RhU','1ft_Px8_VLFGrnToFOlrZOfnufFbc5vtt','158VfOj6PB-GatNKArr_dTvu40NDarjSo','1Pm5R1rlUuVsCchhw90xv4NeSzkWalfwT','1qt_3GS9c4L3qAUIrf2ds9mc5FEoEIbow','1bt4yPKWKjuIFMl7v_60jZY3Ub1cvQT4l','1SbREQQg-aZvvae5XXwdhDtPk4IhTyYts','1XFAxNLnDfKR_AXpHW55rmISrZilu0Faz','1GAzTa_6XM9ZtJhj0_0sgnkwMjuhkCGr8','1eeA0dFhPL0LazN_iWg42iO41fgIBeIUq','11G0feQWzVect_fu7bs8T9MxTs4SkdGKB','1kn8EhES1COWx7hnZ3LTRcu39bwPOFzTr','1_ytkc-SYXkpMl3Wjv7NfY6zAbHkm-AwR','11BwswY0jA0CX284FsQzj3rQXEKuhuIxE','1-nQyX1ShSAmoDdtjNCFZ4PTnuRDdD03c','1NfgVuEdqs2YVGnyfr0nSte9RcbBoVS6O','1oNmULu8RJfq0eUEuVcBzimoP4CKZEPMw','10R7aaC6QD7NCE5h3M8xHFxOTBJu_p32I','1jgJHL9cB8N4iuMEPIZhq3tHJjkdijZEy','1lPqEZql2RQF7o8cNzHhKOYVgzYHwXvx9','1h0Qg5tzKZ-8_4d8w5reEgTaZRXt45Ged','1bhCNl_lDVWhTr_DittlcgMhXYTkiezFD','1AeGomAaivNM1nWS4R6uaJG1RZRqj0Mnn','16i4ZFdxiUfrwjTIcMNSITRX4EJKpmZoL','1uI9vl-7FZSdB_ROtc32w98Aq1To8OZtl','1ceLkXdVSVvYTsTexAE_qPY4WWOLTDfvt','1IodgyF1YkHsKtT5eIHdBl-fakCDWeqfS','1M1V1xuX5LlDX71LQFuiNMIYz0qLTrud1','1VDNDrl6-pRbhDowq71TeP-R-yvJhPFKf','1tv19pTsHG6lVEvP9BFqW1tOBvWOmfFpR','1oPhUYycd6ObpqtaRzU96E3DrCTTO6i1u','1TgWlh2MJXqK3do2LqmDA2ZRcTVQT_PD5','1RyhwZDvdfHjcJZyrA9WX_ZILNkKJpvc1','1dOt3xSbGWmnuqi5Z84OhkwKP9cNgMbH5','1R6Y4pFRJo1qH8iTeQ7z_S308pRGqQZ7q','1sHSQdqkpIOuhlfCrc1PRu7oSXfumtCOe','1QtSNeck7XDE4GY_o8ljNIyMgJlKqPmAd','1-nBO_-BgXgABsCwgvR1MTzXrOaXyMKY-','1hsL9hQhYtzYkyoNfindvgrxXUjEdEche','1ceU0FXc_jSaKE2s0MVxWxkntDoRIGLSW','1qeg_rOlz2KWcNtDYYNR9birxB5PM5DSw','1NRmX4yJ_RkRjEA6vMpwU9N6fPd2i0lrF','1oupt93nj5iqYUSMK_1wel8I3QtWR9WWf','1Jg5AeZEEe1LN7sp2mN70k3r5YqOeRR9B','1eIkWi1MVOLSKrvPfD36oDsyq_wvgAs1h','1SgS5vWbweTB7PH0EcHNmiaAvQ2ENSMke','18ZyzPOJYW344QbiiD4l3WiI9tsyEg87a','1-0WLuFDA2K43zC_AXrASkd_JTKs2YBki','1xNBCOq4KcfuCi1o2zBIX-ZuXa8bmOHyB','11CG_TZ0CXhbCivwIi8H-I51I6E5bFXyb','130myNrnI8t_kkezs9Cw1Ks7GQg3Py4LA','14XjYNGczCat0e1Dxn3I1qTOIfmTh-zqK','1CIZVASMpwMfWQDYUkdJl3ZuU4ARbMPET','1YiAzN3O2dEoLG_Dc_QRUfPVEsofa76dX','1McSTFIJ6Eu5A_TxfGN8uz5cFovK9UoPY','1v7WBcw-ZT_htBpWqF44uIEqkIgc7wBS_','1_KiokwAKNUAI5DJC2IE4YMTkWCzx1tu5','1N9ZffkuDcIZy-l2sbQjNdI4FkV5vUeBb','1L9Vshqim-Z4qqcQivsW6euTjJm0umLwC','144CNO_7KPX690uzYmd3NCJfYaOvEayPy','1GYSpxvnH5NRIkD3xt4W69Vq9GuoGUtxi','17p332TvTqxTbKG04CZLKk65erra92H8T','1P-rtvVisEh-w1j8J-QIAM1mJpQcDWmRS','1JPTbG22i88kvQJqHCfNniDap5dormOF9','1osye2q_AdVWyrRPq8qm-x38-cqtaLMy-','1I3s7mdDnMbllcMQzmyqU2A9TrMZ0hNjO','1fERJUsLTFmAtiVJVcn7w5JAe6GQLYpM9','1MBOgL7zA9BKKuz2Pzx_G-DMBCRPCaL4K','1f9rcjmJT1rzwF0rGVdWaSeLULBP2dTJt','1-g5qVJsfJPvuMwmLLyx47b5SFjdA6QL5','1bu8UgiICCe9xOhChKjFiV9nTlPACiKcF','1912FsXs1E3K38I9rEZIfKUQAU1Z6BMPf','1LKkgjRHaQS685pbSugjpKxpEEqX_G8TW','13_866qcYVp0CNBaUH3762TZeDwfveqNt','1lnpgl0B9ZU0EVEgFwR9b54K8WVvKBCC2'];
 function galImg(id,w){return 'https://lh3.googleusercontent.com/d/'+id+'=w'+w;}
-function galList(){return GAL;}
-/* Gallery (v6.52): every photo in one uncropped masonry layout (4/3/2 columns), no sections or tabs; click opens the lightbox */
+/* Gallery page (v7.34): 8 photos [id,w,h] in 4 columns of 2, each column 1 tall + 1 wide so they end flush (same as
+   GALLERY_COLS in src/lib/gallery.ts) */
+const GAL_COLS=[[['17QV9DG638dpOt2FrAZ3MD8htyx0MpMzO',800,1200],['1UEqH6mQ_2z_K9BqLgoXJkSFryXdlNLYe',800,533]],[['1PvD96eebPDh89qXPiA7deo4BDGpQvasN',800,533],['11d5Uu8zETYbBS8W_i-mrZw-OXrwG7y4v',800,1200]],[['1pfw6onN23Po-CtAxBzfXYC1O546CxKbj',800,533],['1eHkX5OI0VWFTbieoBy5y7wko8Ynr1p_V',800,1200]],[['1nGIfAvYB15_FjwaAPPKDzF446Mtspznu',800,1200],['1ruTpfXizrpdrpj0bgMbs-MllF-yegSC3',800,533]]];
+/* Gallery sections (v7.35; same as GALLERY_SECTIONS in src/lib/gallery.ts): "Inside Smash Corner" (venue photos, files in
+   public/images/gallery/facility/) on top, then "On the court", with Venue / Courts / In Play jump tabs like Programs & Events. A section is [id, tab, eyebrow, title, cols, groups];
+   a tile is [grid src, lightbox src, w, h]. */
+const FAC=(n,w,h)=>{const u='../public/images/gallery/facility/facility-'+n+'.webp';return [u,u,w,h];};
+const DRV=p=>[galImg(p[0],800),galImg(p[0],2000),p[1],p[2]];
+const GAL_SECS=[
+  ['gal-venue','Venue','The Venue','Inside Smash Corner',[[FAC(6,900,1600)],[FAC(1,592,450),FAC(4,1200,1600)],[FAC(7,900,1600)],[FAC(2,1600,1200),FAC(5,1600,1066),FAC(3,1600,1200)]]],
+  // Courts (v7.36): each court's card photos (public/images/courts/photos), one titled row of 3 squares per court; groups [name, tiles]
+  ['gal-courts','Courts','The Courts','Three courts, up close',null,[['t1','Tennis Court'],['p1','Pickleball Court 1'],['p2','Pickleball Court 2']].map(([id,name])=>[name,[1,2,3].map(k=>{const u='../public/images/courts/photos/'+id+'-'+k+'.png';return [u,u,1,1];})])],
+  ['gal-play','In Play','In Play','On the court',GAL_COLS.map(c=>c.map(DRV))]];
+function galList(){return GAL_SECS.flatMap(s=>(s[4]?s[4].flat():s[5].flatMap(g=>g[1])).map(t=>t[1]));}
+/* Gallery (v7.34): 8 photos in one uncropped masonry layout of 4 columns of 2 that end flush (a rectangle), no sections or tabs;
+   columns go in pairs, which stack into 2 columns on phones; click opens the lightbox */
 function vGallery(){
-  return pageTop('Gallery','On the court','Where the game comes to life.')+
-  '<section class="wrap gal-all" aria-label="Photos">'+GAL.map((id,i)=>'<button data-act="lb" data-i="'+i+'" aria-label="Open photo '+(i+1)+' of '+GAL.length+'"><img src="'+galImg(id,800)+'" alt="Smash Corner photo '+(i+1)+'" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add(&quot;ok&quot;)"></button>').join('')+'</section>';
+  const n=galList().length;let i=0;
+  return pageTop('Gallery','Around the court','Where the game comes to life.')+
+  '<section class="wrap gal-page" aria-label="Photos"><div class="chips" style="margin-bottom:28px" role="navigation" aria-label="On this page">'+GAL_SECS.map(s=>'<button type="button" class="chip" data-act="pe-jump" data-v="'+s[0]+'">'+s[1]+'</button>').join('')+'</div>'+
+  GAL_SECS.map(([id,tab,eb,title,cols,groups])=>'<div class="gal-part"><div class="sec-head" id="'+id+'"><div class="stack"><p class="eyebrow">'+eb+'</p><h2>'+title+'</h2></div></div>'+
+    (groups?groups.map(([name,tiles])=>'<div class="gal-court"><p class="eyebrow">'+name+'</p><div class="gal-court-row">'+tiles.map(t=>{const k=i++;return '<button data-act="lb" data-i="'+k+'" aria-label="Open photo '+(k+1)+' of '+n+'" style="aspect-ratio:1 / 1"><img src="'+t[0]+'" alt="'+name+' photo '+(k+1)+'" loading="lazy"></button>';}).join('')+'</div></div>').join(''):
+    '<div class="gal-all">'+[0,2].map(f=>'<div class="gal-pair">'+cols.slice(f,f+2).map(col=>'<div class="gal-col">'+col.map(t=>{const k=i++;return '<button data-act="lb" data-i="'+k+'" aria-label="Open photo '+(k+1)+' of '+n+'" style="aspect-ratio:'+t[2]+' / '+t[3]+'"><img src="'+t[0]+'" alt="Smash Corner photo '+(k+1)+'" loading="lazy" referrerpolicy="no-referrer"></button>';}).join('')+'</div>').join('')+'</div>').join('')+
+  '</div>')+'</div>').join('')+'</section>';
 }
 /* Programs & Events (merged page, v4.52). #events opens the same page at the events section. */
 /* Programs & Events (v6.55): Programs = open classes, Events = open events, the same ones the Book page's Class / event tab
@@ -1912,7 +2049,7 @@ function vBook(){
     body='<div class="panel"><div><h2 style="font-size:1.3rem">Choose a coach</h2><p class="muted" style="font-size:.88rem;margin-top:4px">A coach session books the coach and a court together. You pay the court fee plus the coach fee.</p></div>'+coachCards()+'</div>'+
     (co?'<div class="panel" id="coachCourts" style="margin-top:16px"><div><h2 style="font-size:1.3rem">Choose a court</h2><p class="muted" style="font-size:.88rem;margin-top:4px">Courts for '+co.sports.map(x=>SPORT_LABEL[x].toLowerCase()).join(' or ')+' with '+esc(co.name)+'.</p></div><div class="pick-courts">'+COURTS.filter(c=>co.sports.includes(c.type==='pickle'?'pickle':'tennis')).map((c,i)=>'<button class="pick'+(W.court===c.id?' sel':'')+'" data-act="pick-court" data-id="'+c.id+'" aria-pressed="'+(W.court===c.id)+'">'+ph(courtArt(c),['lime','lav','dark'][i],c.name)+'<span class="b"><b>'+c.name+'</b><small>'+peso(c.rate)+' / hr court + '+peso(co.rate)+' / hr coach</small></span></button>').join('')+'</div></div>':'');
   }else if(W.step===1){
-    body='<div class="panel"><div><h2 style="font-size:1.3rem">Choose a court</h2></div><div class="pick-courts">'+COURTS.map((c,i)=>'<button class="pick'+(W.court===c.id?' sel':'')+'" data-act="pick-court" data-id="'+c.id+'" aria-pressed="'+(W.court===c.id)+'">'+ph(courtArt(c),['lime','lav','dark'][i],c.name)+'<span class="b"><b>'+c.name+'</b><small>'+peso(c.rate)+' / hr · '+c.min+'–'+c.max+' players · '+c.note+'</small></span></button>').join('')+'</div></div>';
+    body='<div class="panel"><div><h2 style="font-size:1.3rem">Choose a court</h2></div><div class="pick-courts">'+COURTS.map((c,i)=>'<div class="pick pick-court'+(W.court===c.id?' sel':'')+'" data-act="pick-court" data-id="'+c.id+'">'+courtShots(c,['lime','lav','dark'][i])+'<button type="button" class="b" data-act="pick-court" data-id="'+c.id+'" aria-pressed="'+(W.court===c.id)+'"><b>'+c.name+'</b><small>'+peso(c.rate)+' / hr · '+c.min+'–'+c.max+' players · '+c.note+'</small></button></div>').join('')+'</div></div>';
   }else if(W.step===2){
     const t0=today(),max=maxKey();
     const cur=parseKey(t0),last=parseKey(max);
@@ -2048,10 +2185,10 @@ function vAccount(){
   const h2=(t,n)=>'<h2 style="font-size:1.25rem">'+t+(n!=null?' <span class="muted tabnum" style="font-size:.9rem">('+n+')</span>':'')+'</h2>';
   return pageTop('My account','Hi, '+esc(u.name.split(' ')[0])+'!','Your bookings, classes and waitlist spots at every Smash Corner branch.')+
   '<section class="wrap" style="padding-block:24px 60px"><div class="acct-grid">'+
-  '<aside class="panel acct-card"><div class="row" style="gap:14px;flex-wrap:nowrap"><span class="acct-av" aria-hidden="true">'+esc(initials(u.name))+'</span><div style="min-width:0"><b style="font-size:1.05rem">'+esc(u.name)+'</b><br><small class="muted">Member since '+mdy(new Date(u.createdAt))+'</small></div></div>'+
+  '<aside class="panel acct-card"><div style="min-width:0"><b style="font-size:1.05rem">'+esc(u.name)+'</b><br><small class="muted">Member since '+mdy(new Date(u.createdAt))+'</small></div>'+
   '<div class="acct-lines"><div><small>Email</small><span>'+esc(u.email)+'</span></div><div><small>Mobile number</small><span>'+esc(u.phone)+'</span></div></div>'+
   '<div class="row" style="gap:8px"><button class="btn btn-ghost btn-sm" data-act="prof-edit">Edit profile</button><button class="btn btn-ghost btn-sm" data-act="signout">Sign out</button></div></aside>'+
-  '<div class="stack" style="gap:28px;min-width:0">'+
+  '<div class="stack acct-main" style="gap:28px;min-width:0">'+
   '<div class="stack">'+h2('Upcoming bookings',up.length)+wrap(bHead,up.map(bRow),'No upcoming bookings.')+'<div class="row"><a href="#book" class="btn btn-lime btn-sm">Book a court</a></div></div>'+
   (m.loyal.length?'<div class="stack">'+h2('Loyalty rewards')+'<div class="ly-grid">'+m.loyal.map(({br,l})=>'<div class="panel ly-card"><div class="row" style="justify-content:space-between"><b>'+esc(br.name)+'</b><span class="pill '+(l.avail?'approved':'expired')+'">'+l.avail+' free hr</span></div><div><div class="ly-bar ly-big" aria-hidden="true"><i style="width:'+Math.round((l.every-l.toNext)/l.every*100)+'%"></i></div><small class="muted">'+(l.done%l.every)+' of '+l.every+' bookings · '+l.toNext+' more for '+l.hours+' free hour'+(l.hours>1?'s':'')+'</small></div><small class="muted">'+l.done+' completed booking'+(l.done===1?'':'s')+' · '+l.used+' free hr used</small></div>').join('')+'</div><p class="muted" style="font-size:.84rem">Completed = approved and played. Free hours are used at the branch where they were earned: tick "Use my free hour" in Your details when you book.</p></div>':'')+
   '<div class="stack">'+h2('Class &amp; event registrations',regs.length)+wrap(['Ref','Class','Branch','Date &amp; time','Total','Status'],regs,'No class registrations yet.')+'</div>'+
@@ -2104,7 +2241,13 @@ function submitAuth(f){
     if(!name)return err('Enter your full name.');if(!validPhone(phone))return err('Enter a valid mobile number.');
     const u=curUser();u.name=name;u.phone=phone;saveAcc();closeOverlay();updateAcct();rerenderKeep();toast('Profile saved.');}
 }
-/* header account button: person icon when signed out, initials when signed in */
+/* click on the account button: restart the icon's squash-and-bounce (.pop) */
+function popIcon(b){const s=b.querySelector('svg');if(!s||matchMedia('(prefers-reduced-motion: reduce)').matches)return;s.style.transformOrigin='50% 60%';s.animate([{transform:'none'},{transform:'scale(.72,.8) translateY(2px)',offset:.25},{transform:'scale(1.18) translateY(-2px) rotate(-6deg)',offset:.55},{transform:'none'}],{duration:500,easing:'ease-out'});}
+/* My account entrance (v7.49): the account card drops in from the top; each section's name slides in from the left and its contents (tables, the Book a court button, notes) from the right, section by section */
+function acctIntro(){const g=$('#app .acct-grid');if(!g||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const E='cubic-bezier(.16,1,.3,1)',run=(el,from,delay)=>el.animate([{opacity:0,transform:from},{opacity:1,transform:'none'}],{duration:900,delay,easing:E,fill:'backwards'});
+  const card=g.querySelector('.acct-card');if(card)run(card,'translateY(-60px)',150);
+  [...(g.querySelector('.acct-main')||{children:[]}).children].forEach((sec,i)=>{const at=250+i*120,h=sec.querySelector(':scope>h2');if(h)run(h,'translateX(-80px)',at);(h?[...sec.children].filter(c=>c!==h):[sec]).forEach((c,j)=>run(c,'translateX(80px)',at+80+j*80));});}
+/* header account button: person icon when signed out, frosted square when signed in */
 function updateAcct(){
   const b=$('#acctBtn');if(!b)return;const u=curUser();
   b.classList.toggle('in',!!u);b.querySelector('.ini').textContent=u?initials(u.name):'';
@@ -2614,8 +2757,8 @@ function openOutbox(sel){
   openOverlay(html+'</div>','drawer');
 }
 function openLB(i){
-  const all=galList();LB={i:(i+all.length)%all.length};const id=all[LB.i];
-  openOverlay('<div class="lb-bar"><span class="muted tabnum">'+(LB.i+1)+' / '+all.length+'</span><button class="x" data-close="1" aria-label="Close">×</button></div><img class="lb-img" src="'+galImg(id,2000)+'" alt="Smash Corner photo '+(LB.i+1)+'" referrerpolicy="no-referrer">'+'<div class="lb-bar"><button class="btn btn-ghost btn-sm" data-act="lb-step" data-d="-1">'+AH('l')+' Previous</button><span class="muted" style="font-size:.85rem">Use arrow keys</span><button class="btn btn-ghost btn-sm" data-act="lb-step" data-d="1">Next '+AH()+'</button></div>','lb');
+  const all=galList();LB={i:(i+all.length)%all.length};const full=all[LB.i];
+  openOverlay('<div class="lb-bar"><span class="muted tabnum">'+(LB.i+1)+' / '+all.length+'</span><button class="x" data-close="1" aria-label="Close">×</button></div><img class="lb-img" src="'+full+'" alt="Smash Corner photo '+(LB.i+1)+'" referrerpolicy="no-referrer">'+'<div class="lb-bar"><button class="btn btn-ghost btn-sm" data-act="lb-step" data-d="-1">'+AH('l')+' Previous</button><span class="muted" style="font-size:.85rem">Use arrow keys</span><button class="btn btn-ghost btn-sm" data-act="lb-step" data-d="1">Next '+AH()+'</button></div>','lb');
 }
 function openWaitlist(h){
   const cu=prof();const c=court(W.court);
@@ -2647,6 +2790,7 @@ function render(){
   $('#mainNav').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');
 
   if(r==='admin'||r==='account')enhanceTables(app,r+':'+(r==='admin'?AT:''));
+  if(changed&&r==='account')acctIntro();
   if(r==='admin'&&AT==='calendar')mountCal();else if(CAL){CAL.destroy();CAL=null;}
   if(pendingScroll){const el=document.getElementById('g-'+pendingScroll);pendingScroll=null;if(el)setTimeout(()=>el.scrollIntoView(),60);}
   tick();
@@ -2657,6 +2801,9 @@ function softRender(){
 }
 function go(r){if(location.hash==='#'+r)render();else location.hash=r;}
 function rerenderKeep(){const y=window.scrollY;render();window.scrollTo(0,y);}
+/* Book page: after every step, bring the Court booking / Class / event tabs to the top of the screen (just under the sticky header) */
+function tabsIntoView(){const m=$('.mode-sw');if(!m)return;const h=$('.site-head'),off=(h?h.getBoundingClientRect().bottom:0)+12;window.scrollTo(0,Math.max(0,m.getBoundingClientRect().top+window.scrollY-off));}
+function rerenderTabs(){rerenderKeep();tabsIntoView();}
 /* Phase 2: swap to another branch's data; the admin stays signed in on the same tab */
 function switchBranch(id){
   if(id===BR||!BRANCHES.some(b=>b.id===id))return;
@@ -3115,7 +3262,7 @@ function submitClass(){
   regEmail(r,'We received your class registration – '+r.ref,'Registration received','thanks! Your registration is <b>pending</b> while an admin reviews it. Nothing to pay yet: once it is approved, we will email you the payment details, and you will have 24 hours to pay.');
   sendEmail({to:ADMINS.map(a=>a.email),subject:'New class registration request: '+r.ref+' · '+k.title,body:'<h3>New class registration to review</h3><p>'+esc(r.name)+' registered for <b>'+esc(k.title)+'</b>. Approve it to email them the payment details (24 hours to pay).</p>'+regRows(r)+'<button class="em-btn" data-act="go" data-r="admin">Review in Admin Console</button><div class="em-foot">Sent to all 5 admin accounts.</div>',kind:'admin'});
   CW={id:null,f:{},rent:null,done:r.id};CP={method:null,proof:null};
-  save();updateBadges();render();window.scrollTo(0,0);
+  save();updateBadges();render();tabsIntoView();
 }
 
 /* ---- Admin: Classes & Events tab ---- */
@@ -3420,7 +3567,7 @@ document.addEventListener('click',e=>{
     case 'hm':{const h=t.closest('.hm'),o=!h.classList.contains('open');closeHm();if(o){h.classList.add('open');t.setAttribute('aria-expanded','true');const f=h.querySelector('.hm-list .on')||h.querySelector('.hm-list button');if(f)f.focus();}break;}
     case 'go':closeOverlay();go(t.dataset.r);break;
     case 'dock':setDock(!$('#dock').classList.contains('min'));break;
-    case 'acct':if(curUser())go('account');else openAuth('signin');break;
+    case 'acct':popIcon(t);if(curUser())go('account');else openAuth('signin');break;
     case 'signin':openAuth('signin');break;
     case 'signup':openAuth('signup');break;
     case 'oauth':signIn(ACC.users.find(u=>u.id===DEMO_USER.id),'Signed in with Google (demo) as '+DEMO_USER.name+'.');break;
@@ -3451,14 +3598,15 @@ document.addEventListener('click',e=>{
     case 'mail':openOutbox(id);break;
     case 'reset':openOverlay('<div class="modal-head"><h2 style="font-size:1.2rem">Reset the demo?</h2><button class="x" data-close="1" aria-label="Close">×</button></div><p class="muted">This clears your test bookings, cart, emails and admin changes, and restores the sample data.</p><div class="row"><button class="btn btn-danger" data-act="reset-yes">Reset demo</button><button class="btn btn-ghost" data-close="1">Keep my changes</button></div>');break;
     case 'reset-yes':S=null;BRANCHES.forEach(b=>{try{localStorage.removeItem(skey(b.id));}catch(e){}});try{localStorage.removeItem(AKEY);}catch(e){}ACC=loadAcc();AUTH=null;updateAcct();initState();W={step:1,court:null,date:null,slots:[],claimId:null,rent:null,equip:{}};P={method:null,proof:null};BM='court';CW={id:null,f:{},rent:null,done:null};CP={method:null,proof:null};AT='dash';closeOverlay();updateBadges();go('home');toast('Demo reset.');break;
+    case 'cs-step':csStep(t.closest('.cphotos'),+t.dataset.v,t.firstElementChild);break;
     case 'book-court':W={step:2,court:id,date:null,slots:[],claimId:null,rent:null,equip:{}};go('book');break;
     case 'book-new':e.preventDefault();W={step:1,court:null,date:null,slots:[],claimId:null,rent:null,equip:{}};go('book');break;
     case 'go-gal':go('gallery');break;
     case 'lb':openLB(Number(t.dataset.i));break;
     case 'lb-step':if(LB)openLB(LB.i+Number(t.dataset.d));break;
-    case 'step':W.step=Number(t.dataset.n);rerenderKeep();break;
-    case 'pick-court':if(W.court!==id){W.court=id;W.date=null;W.slots=[];W.equip={};W.claimId=null;W.pStart=null;W.adding=false;}W.step=2;rerenderKeep();break;
-    case 'pick-date':if(W.date!==t.dataset.k){W.date=t.dataset.k;W.slots=[];W.claimId=null;W.pStart=null;W.adding=false;}W.step=3;rerenderKeep();break;
+    case 'step':W.step=Number(t.dataset.n);rerenderTabs();break;
+    case 'pick-court':if(W.court!==id){W.court=id;W.date=null;W.slots=[];W.equip={};W.claimId=null;W.pStart=null;W.adding=false;}W.step=2;rerenderTabs();break;
+    case 'pick-date':if(W.date!==t.dataset.k){W.date=t.dataset.k;W.slots=[];W.claimId=null;W.pStart=null;W.adding=false;}W.step=3;rerenderTabs();break;
     case 'cal-m':{const d=parseKey(W.month+'-01');d.setMonth(d.getMonth()+Number(t.dataset.d));W.month=dkey(d).slice(0,7);rerenderKeep();break;}
     case 'pick-start':{W.pStart=Number(t.dataset.h);rerenderKeep();const f=$('#slotGrid .endpick[data-act]');if(f)f.focus();break;}
     case 'pick-end':{const s=W.pStart,e=Number(t.dataset.h);if(s==null)break;const add=[];for(let h=s;h<e;h++)add.push(h);W.slots=W.slots.concat(add).sort((x,y)=>x-y);W.pStart=null;W.adding=false;rerenderKeep();toast('Added '+fmtH(s)+' – '+fmtH(e)+'.');break;}
@@ -3466,7 +3614,7 @@ document.addEventListener('click',e=>{
     case 'add-slot':W.adding=true;W.pStart=null;rerenderKeep();break;
     case 'cancel-pick':W.adding=false;W.pStart=null;rerenderKeep();break;
     case 'rm-block':{const a1=Number(t.dataset.a),b1=Number(t.dataset.b);W.slots=W.slots.filter(h=>h<a1||h>b1);if(!W.slots.length)W.adding=false;rerenderKeep();break;}
-    case 'to-details':W.step=4;rerenderKeep();break;
+    case 'to-details':W.step=4;rerenderTabs();break;
     case 'waitlist':openWaitlist(Number(t.dataset.h));break;
     case 'eq':{const box=t.closest('.qty');const k=box.dataset.eq,max=Number(box.dataset.max);let v=(W.equip[k]||0)+Number(t.dataset.d);v=Math.max(0,Math.min(max,v));W.equip[k]=v;box.querySelector('output').textContent=v;$('#summary').outerHTML=summary();tick();if(v===max&&Number(t.dataset.d)>0)toast('That is all we have free for your time.','lav');break;}
     case 'cart-rm':{const c=S.cart.find(x=>x.id===id);S.cart=S.cart.filter(x=>x.id!==id);if(c&&c.claimId){const w=S.waitlist.find(x=>x.id===c.claimId);if(w){w.status='expired';processSlot(w.court,w.date,w.h);}}save();updateBadges();rerenderKeep();toast('Removed from cart. The slot was released.');break;}
@@ -3514,12 +3662,12 @@ document.addEventListener('click',e=>{
     case 'closure-reopen':{const c=S.closures.find(x=>x.id===id);openOverlay('<div class="modal-head"><h2 style="font-size:1.2rem">Reopen '+esc(clCourts(c))+'?</h2><button class="x" data-close="1" aria-label="Close">×</button></div><p class="muted">'+esc(clDates(c))+' · '+esc(clTime(c))+' · '+esc(clReason(c))+'</p><p>These hours become bookable again. Bookings that were cancelled because of this closure stay cancelled.</p><div class="row"><button class="btn btn-lime" data-act="closure-reopen-yes" data-id="'+c.id+'">Reopen</button><button class="btn btn-ghost" data-close="1">Keep closed</button></div>');break;}
     case 'closure-reopen-yes':{const c=S.closures.find(x=>x.id===id);S.closures=S.closures.filter(x=>x.id!==id);logA('Reopened',clCourts(c),clDates(c)+' · '+clTime(c));save();closeOverlay();rerenderKeep();toast('Reopened. Those hours can be booked again.');break;}
     case 'rr':RR=t.dataset.v;rerenderKeep();break;
-    case 'bm':if(BM==='class')readClassInputs();if((BM==='coach')!==(t.dataset.v==='coach'))W={step:1,court:null,date:null,slots:[],claimId:null,rent:null,equip:{},coach:null};BM=t.dataset.v;rerenderKeep();break;
-    case 'pick-coach':if(W.coach!==id){W={step:1,court:null,date:null,slots:[],claimId:null,rent:null,equip:{},coach:id};}rerenderKeep();{const el=$('#coachCourts');if(el)el.scrollIntoView({block:'nearest'});}break;
+    case 'bm':if(BM==='class')readClassInputs();if((BM==='coach')!==(t.dataset.v==='coach'))W={step:1,court:null,date:null,slots:[],claimId:null,rent:null,equip:{},coach:null};BM=t.dataset.v;rerenderTabs();break;
+    case 'pick-coach':if(W.coach!==id){W={step:1,court:null,date:null,slots:[],claimId:null,rent:null,equip:{},coach:id};}rerenderTabs();break;
     case 'coach-book':BM='coach';W={step:1,court:null,date:null,slots:[],claimId:null,rent:null,equip:{},coach:id};go('book');break;
-    case 'cls-pick':readClassInputs();if(CW.id!==id){CW.id=id;CW.rent=null;}rerenderKeep();{const fm=$('#classForm');if(fm)fm.scrollIntoView({block:'start'});}break;
+    case 'cls-pick':readClassInputs();if(CW.id!==id){CW.id=id;CW.rent=null;}rerenderTabs();break;
     case 'cmethod':readClassInputs();CP.method=id;rerenderKeep();break;
-    case 'cls-another':CW={id:null,f:{},rent:null,done:null};rerenderKeep();break;
+    case 'cls-another':CW={id:null,f:{},rent:null,done:null};rerenderTabs();break;
     case 'cls-new':openClsForm();break;
     case 'cx-day':CX.date=t.dataset.k;rerenderCx();break;
     case 'cx-m':{const d=parseKey(CX.month+'-01');d.setMonth(d.getMonth()+Number(t.dataset.d));CX.month=dkey(d).slice(0,7);rerenderCx();break;}
@@ -3618,9 +3766,9 @@ function submitDetails(){
   let rentMsg='';if(!rentEl)rentMsg='Choose Yes or No.';else if(rentEl.value==='yes'&&!Object.values(W.equip).some(v=>v>0))rentMsg='Add at least one item, or choose No.';
   setErr('eRent',rentMsg);if(rentMsg)ok=false;
   if(!ok){const f=$('#detailsForm .err:not(:empty)');if(f)f.closest('label,fieldset').scrollIntoView({block:'center'});return;}
-  if(W.slots.some(h=>slotState(W.court,W.date,h,{claim:W.claimId})!=='open')){toast('One of your slots was just taken. Pick another time.','warn');W.step=3;W.slots=[];rerenderKeep();return;}
+  if(W.slots.some(h=>slotState(W.court,W.date,h,{claim:W.claimId})!=='open')){toast('One of your slots was just taken. Pick another time.','warn');W.step=3;W.slots=[];rerenderTabs();return;}
   const wco=BM==='coach'&&W.coach?coachOf(W.coach):null;
-  if(wco&&W.slots.some(h=>!coachFree(wco,W.date,h))){toast(wco.name+' is no longer free at that time. Pick another time.','warn');W.step=3;W.slots=[];rerenderKeep();return;}
+  if(wco&&W.slots.some(h=>!coachFree(wco,W.date,h))){toast(wco.name+' is no longer free at that time. Pick another time.','warn');W.step=3;W.slots=[];rerenderTabs();return;}
   const eq={};if(rentEl.value==='yes')Object.keys(W.equip).forEach(k=>{if(W.equip[k]>0&&eqItem(k).type===c.type)eq[k]=W.equip[k];});
   const claim=W.claimId&&S.waitlist.find(w=>w.id===W.claimId);
   S.customer={name,phone,email};
