@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
+import { tabsIntoView } from "@/lib/tabsIntoView";
 import Link from "next/link";
 import { checkClassPromoAction, registerClassAction } from "@/app/actions/booking";
 import PromoBox from "@/components/book/PromoBox";
@@ -70,7 +71,7 @@ function ClassForm({ classes, reload }: { classes: BookableClass[]; reload: () =
         <div className="refs"><span className="ref">{done.ref}</span></div>
         <p className="lead">Your registration for <b>{done.k.title}</b> ({fmtDateLong(done.k.date)}, {fmtH(done.k.start)} – {fmtH(done.k.end)}) is <span className="pill pending">Pending</span>. An admin will review it and email you at <b>{done.email}</b> with the payment details once it is approved. You will then have <b>24 hours</b> to pay to keep your slot.</p>
         <div className="banner">To cancel your registration, <Link href="/contact">contact us</Link>. Online cancellation is not available.</div>
-        <div className="row"><button className="btn btn-ghost" onClick={() => { setDone(null); setF({ ...f, name: "", nickname: "", age: "" }); setAgree(false); setRent(null); setPromo(null); reload(); }}>Register someone else</button></div>
+        <div className="row"><button className="btn btn-ghost" onClick={() => { setDone(null); setF({ ...f, name: "", nickname: "", age: "" }); setAgree(false); setRent(null); setPromo(null); reload(); requestAnimationFrame(tabsIntoView); }}>Register someone else</button></div>
       </div>
     );
   }
@@ -94,7 +95,7 @@ function ClassForm({ classes, reload }: { classes: BookableClass[]; reload: () =
       const r = await registerClassAction({ classId: k.id, name: f.name.trim(), nickname: f.nickname.trim(), age, email: f.email.trim(), phone: f.phone.trim(), rent: rent === "yes", promo: promo?.code });
       if (r.promoBad) { setPromo(null); setPromoErr(r.error ?? ""); }
       else if (!r.ok) setFormErr(r.error ?? "Something went wrong.");
-      else { setDone({ ref: r.ref!, email: r.email!, k }); window.scrollTo(0, 0); }
+      else { setDone({ ref: r.ref!, email: r.email!, k }); requestAnimationFrame(tabsIntoView); }
     });
   };
   const inp = (id: keyof typeof f, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -109,7 +110,7 @@ function ClassForm({ classes, reload }: { classes: BookableClass[]; reload: () =
             {classes.map((c) => {
               const d = parseKey(c.date);
               return (
-                <button key={c.id} type="button" className={"cls-card" + (sel === c.id ? " sel" : "")} disabled={c.full} aria-pressed={sel === c.id} onClick={() => { setSel(c.id); setRent(null); setPromo(null); }}>
+                <button key={c.id} type="button" className={"cls-card" + (sel === c.id ? " sel" : "")} disabled={c.full} aria-pressed={sel === c.id} onClick={() => { setSel(c.id); setRent(null); setPromo(null); requestAnimationFrame(tabsIntoView); }}>
                   <span className="cls-date clip"><small>{MONTHS[d.m - 1]}</small><b>{d.d}</b></span>
                   <span className="stack" style={{ gap: 4, minWidth: 0 }}>
                     <span className="cls-t">{c.title}</span>

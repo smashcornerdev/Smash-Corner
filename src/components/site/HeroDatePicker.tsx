@@ -40,9 +40,14 @@ export default function HeroDatePicker({ today, max }: { today: string; max: str
     const el = pop.current;
     if (!open || !el) return;
     const r = el.getBoundingClientRect(), above = box.current!.getBoundingClientRect().top;
-    const up = r.bottom > window.innerHeight - 8 && above > r.height + 18;
+    // phones (v7.50): always open below, as wide as the bar, and scroll the page just enough to show it all. Opening upward
+    // there covered the lead line and the sport toggle, leaving cut-off ends of the toggle peeking out around it
+    const phone = window.matchMedia("(max-width: 700px)").matches;
+    const up = !phone && r.bottom > window.innerHeight - 8 && above > r.height + 18;
     el.classList.toggle("up", up);
     el.querySelector<HTMLButtonElement>("[aria-pressed=true]")?.focus({ preventScroll: true });
+    const over = r.bottom - (window.innerHeight - 12);
+    if (phone && over > 0) window.scrollBy({ top: over, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     gsap.fromTo(el, { autoAlpha: 0, y: up ? 8 : -8 }, { autoAlpha: 1, y: 0, duration: 0.25, ease: "power2.out", clearProps: "opacity,visibility,transform" });
   }, [open]);

@@ -2,6 +2,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { gsap } from "gsap";
 import { stepSwap } from "@/lib/gsap/stepSwap";
+import { tabsIntoView } from "@/lib/tabsIntoView";
 import { useSearchParams } from "next/navigation";
 
 /* Book page tabs (spec §6): switching tabs swaps only the panel below; the URL (?mode=) is updated with
@@ -41,6 +42,7 @@ export default function BookTabs({ tabs }: { tabs: BookTab[] }) {
       const dir = tabs.findIndex((t) => t.id === active) > tabs.findIndex((t) => t.id === prev.current) ? 1 : -1;
       prev.current = active;
       undo = stepSwap(panels.current?.querySelector(`[data-tab="${active}"]`) ?? null, dir);
+      tabsIntoView(); // spec §6, v7.12
     }
     const ro = new ResizeObserver(() => place(false));
     ro.observe(b);

@@ -18,9 +18,11 @@ const CARDS = ".g2 > *, .g3 > *, .g4 > *, .teaser > *, .gal-grid > *, .sec-head 
  *  staggered in reading order; on phones, where they stack, each one plays as it's reached); the "Ready to play?" band slides in.
  *  sectionReveal() hides everything (call it while the splash still covers the page) and returns `play`, which starts watching
  *  the scroll (call it once the splash is gone, so what's already on screen plays in view). Each part plays once. */
-export function sectionReveal(scope: Element) {
-  const q = gsap.utils.selector(scope);
-  const heads = q(".sec-head, .gal-sh"), bands = q(".cta-band"), cards = q(CARDS);
+export function sectionReveal(scope: Element, cardSel = CARDS) {
+  // parts streamed in after the page (inside .late, v7.50) are revealed by their own LateReveal pass, not the page's
+  const own = (els: Element[]) => els.filter((e) => { const late = e.parentElement?.closest(".late"); return !late || late === scope; });
+  const q = (sel: string) => own(gsap.utils.selector(scope)(sel));
+  const heads = q(".sec-head, .gal-sh"), bands = q(".cta-band"), cards = q(cardSel);
   // from the left: the eyebrow + title (and the section's button); the intro paragraph comes in from the right (v5.28)
   const partsOf = (head: Element) => head.classList.contains("gal-sh") ? [head]
     : [...Array.from(head.querySelector(".stack")?.children ?? []).filter((c) => !c.matches(".lead")),

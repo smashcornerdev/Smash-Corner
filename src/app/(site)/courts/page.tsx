@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Icon } from "@/components/art";
 import { CourtCard } from "@/components/site/CourtCard";
+import LateReveal from "@/components/site/LateReveal";
+import { CardsSkel } from "@/components/site/PageSkel";
 import { PageTop, SecHead } from "@/components/ui";
 import { getCourts } from "@/lib/catalog";
 
@@ -11,13 +14,14 @@ export const metadata: Metadata = {
   alternates: { canonical: "/courts" },
 };
 
-export default async function CourtsPage() {
-  const courts = await getCourts();
+/* Text first, then data (v7.50, as the Book page): the title, lead and amenities are sent at once; the court cards stream in
+   after them, with a skeleton until then, so switching to this page never shows an empty screen while the database answers. */
+export default function CourtsPage() {
   return (
     <>
       <PageTop eyebrow="Courts" title="Pick your surface" lead="One tennis court and two pickleball courts, all lit for evening play. Compare player limits and rates, then book the one that suits your game." />
       <section className="sec wrap" style={{ paddingTop: 28 }}>
-        <div className="g3">{courts.map((c, i) => <CourtCard key={c.id} c={c} i={i} specs />)}</div>
+        <Suspense fallback={<CardsSkel what="courts" />}><Courts /></Suspense>
       </section>
       <section className="sec wrap" style={{ paddingTop: 0 }}>
         <SecHead eyebrow="Facilities & Amenities" title="Everything off court" />
@@ -37,4 +41,9 @@ export default async function CourtsPage() {
       </section>
     </>
   );
+}
+
+async function Courts() {
+  const courts = await getCourts();
+  return <LateReveal><div className="g3">{courts.map((c, i) => <CourtCard key={c.id} c={c} i={i} specs />)}</div></LateReveal>;
 }

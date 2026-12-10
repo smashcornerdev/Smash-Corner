@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Arrow, Icon } from "@/components/art";
 import { CourtCard } from "@/components/site/CourtCard";
 import { SecHead } from "@/components/ui";
@@ -8,14 +9,17 @@ import { maxBookKey, todayKey } from "@/lib/time";
 import { GALLERY, driveImg } from "@/lib/gallery";
 import HeroIntro from "@/components/site/HeroIntro";
 import SectionReveal from "@/components/site/SectionReveal";
+import LateReveal from "@/components/site/LateReveal";
+import { CardsSkel } from "@/components/site/PageSkel";
 import HeroDatePicker from "@/components/site/HeroDatePicker";
 import HeroSport from "@/components/site/HeroSport";
 
 export const dynamic = "force-dynamic";
 
 /* Home: Hero · Courts Preview · Why Choose Us · Gallery Teaser · Final CTA (spec §3) */
-export default async function Home() {
-  const courts = await getCourts();
+/* Text first, then data (v7.50): everything but the court cards is sent at once; the cards stream in after it (skeleton until
+   then), so opening Home never shows an empty screen while the database answers. */
+export default function Home() {
   const t0 = todayKey();
   const jsonLd = {
     "@context": "https://schema.org", "@type": "SportsActivityLocation", name: "Smash Corner", url: SITE.url,
@@ -62,7 +66,7 @@ export default async function Home() {
 
       <section className="sec wrap">
         <SecHead eyebrow="Our Courts" title="Three courts. One corner." lead="A full-size tennis court and two pickleball courts, each bookable by the hour from 7 AM to 10 PM." action={<Link href="/courts" className="btn btn-ghost btn-sm">Court details</Link>} />
-        <div className="g3">{courts.map((c, i) => <CourtCard key={c.id} c={c} i={i} />)}</div>
+        <Suspense fallback={<CardsSkel what="courts" />}><Courts /></Suspense>
       </section>
 
       <section className="sec wrap" style={{ paddingTop: 0 }}>
@@ -99,4 +103,9 @@ export default async function Home() {
       </section>
     </>
   );
+}
+
+async function Courts() {
+  const courts = await getCourts();
+  return <LateReveal><div className="g3">{courts.map((c, i) => <CourtCard key={c.id} c={c} i={i} />)}</div></LateReveal>;
 }

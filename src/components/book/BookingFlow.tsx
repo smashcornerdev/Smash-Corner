@@ -8,6 +8,7 @@ import { CLOSE_HOUR, HOURS } from "@/lib/config";
 import { peso, validEmail, validPhone } from "@/lib/format";
 import { addDaysKey, daysInMonth, fmtDate, fmtDateLong, fmtH, fmtMonth, fmtRange, fmtTs, toRanges, weekday } from "@/lib/time";
 import type { Court, EquipmentItem } from "@/lib/types";
+import { tabsIntoView } from "@/lib/tabsIntoView";
 import { type BtnLook, btnDim, btnIn, btnLit, btnLook, hintSwap, listReveal, slotIn, slotOut, stepSwap } from "@/lib/gsap/stepSwap";
 import SummaryLines from "@/components/book/SummaryLines";
 import AcctNote from "@/components/account/AcctNote";
@@ -154,6 +155,7 @@ export default function BookingFlow(props: { courts: Court[]; photos?: Record<st
     if (prevStep.current === step) return;
     const dir = step > prevStep.current ? 1 : -1;
     prevStep.current = step;
+    tabsIntoView(); // every step brings the Book tabs back to the top of the screen (spec §6, v7.12)
     return stepSwap(stepBox.current?.firstElementChild ?? null, dir);
   }, [step]);
 

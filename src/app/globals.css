@@ -992,6 +992,13 @@ body.gate-mode .site-head,body.gate-mode .site-foot{display:none}
 .skel-wrap .stepper button{cursor:default}
 .skel-wrap .pick,.skel-wrap .cls-card{cursor:default;pointer-events:none}
 .skel-art{aspect-ratio:4/3;height:auto;border-radius:14px 14px 0 0}
+/* streamed page parts (LateReveal, v7.50): the wrapper adds no box, so the grid inside lays out as if it were the section's own */
+.late{display:contents}
+/* their placeholders (PageSkel.tsx): court-card shaped cards and event rows, same shimmer bars as the Book page */
+.court-card.skel-card .skel-art{border-radius:0}
+.court-card.skel-card .body{gap:8px}
+.ev-skel{display:grid;grid-template-columns:84px 1fr;gap:20px;align-items:center;padding:18px}
+.ev-skel>.skel:first-child{height:64px;border-radius:0}
 .skel-date{width:72px;height:58px;border-radius:12px}
 .skel-wrap .cls-card .skel+.skel{margin-top:8px}
 /* Admin Calendar skeleton (spec §7, v6.08): toolbar bars and a week grid shaped like FullCalendar's, with a few booking blocks */
@@ -1226,6 +1233,8 @@ html:has(.adm) .pbg-scrim{background-color:rgb(0 0 0 / .65)}
   .hero .quick{flex-direction:column}
   .q-sport label{flex:1}.q-sport span{justify-content:center}
   .q-date-btn{min-height:46px}
+  /* calendar (v7.50): opens below the date, as wide as the bar (HeroDatePicker scrolls it into view) */
+  .q-cal{left:0;right:0;width:auto;max-width:none;translate:none}
   .hero-facts{gap:6px 16px;font-size:.8rem}
 }
 /* Ticker: slanted scoreboard band */
