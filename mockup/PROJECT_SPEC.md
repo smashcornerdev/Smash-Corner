@@ -1,6 +1,6 @@
 # SmashCorner — Website & Booking System Spec
 
-> Status: **Draft v7.50** · Last updated: 2026-12-10
+> Status: **Draft v7.51** · Last updated: 2026-12-31
 > Purpose: Agree on scope, page structure, and booking/admin flows before any code is written.
 
 ---
@@ -281,6 +281,7 @@ Route: `/admin` (hidden from navigation, `noindex`, excluded from sitemap).
 
 ### Access
 - **Only admins can sign in** (Phase 1). There is no public sign-up page and no customer login. Phase 2 adds optional customer accounts (§21.1); they never give console access, which is still only for emails on the admin list.
+- **Admin shortcut address (v7.51):** `admin.smashcorner-qc.com` sends admins to the console at `smashcorner-qc.com/admin` (deeper `/admin/…` links keep their page). It is a redirect only: sign-in and access rules are unchanged, and the address bar shows the main domain. Set in `next.config.ts`.
 - **No admin sign-up (v7.18).** There is only **/admin/sign-in**; the admin sign-up page is removed. Nobody can make themselves an admin: the only way to sign up is as a customer on the website (**/sign-up**, §21.1), and that account gets the "No admin access" screen at /admin. Admin logins are only created by a super-admin (see Adding admins below).
 - **Sign-in hand-off** (v5.66): as soon as the sign-in (and any email code) is accepted, the sign-in form is replaced by a "Signing you in…" screen with a spinner, and a "Loading the admin console…" screen shows while the console loads. All of these spinners animate (v5.92), including the sign-in form's own button spinner. The admin is taken straight to the console; if that hasn't happened after 6 seconds the page reloads into `/admin`, so the admin is never left on a blank page with only "Back to website". Opening the sign-in page while already signed in also goes straight to the console.
 - **Admin accounts (v7.18): one super-admin for now, `smashcorner.dev@gmail.com`** (seeded). Super-admins add more on Admin → Admin Accounts. The spec plans up to 5 admins in **two roles**:
@@ -1342,3 +1343,4 @@ Phase 1 is the launch site described in §1 to §20. Phase 2 adds the four featu
 | v7.48 | Header account button (and its phone-menu copy): signed out it is now just the person icon with no background; signed in it sits in a frosted-glass square with soft corners instead of the filled lavender circle. Clicking it plays a short squash-and-bounce animation on the icon (off with reduced motion). §21.1 updated |
 | v7.49 | My account entrance animation: the account card drops in from the top; each section name (Loyalty rewards, Upcoming bookings, …) slides in from the left and its contents, including the Book a court button, slide in from the right, section by section (off with reduced motion). Also fixes v7.48's account-icon click animation, which the site-wide "no CSS animations" rule was blocking: it now runs through GSAP (Web Animations in the mockup). §21.1 updated |
 | v7.50 | Three fixes. **Home search bar, phones:** the date calendar now opens below the date (as wide as the bar, page scrolls to show it) instead of upward over the lead line and sport toggle, which made the bar look cut short. **Page switches:** Home, Courts and Programs & Events now show their text and play their entrance at once and stream in the court cards / programs / events after it, with a shimmer skeleton (was about 1 s of empty screen while the database answered; page appears in ~50 ms instead of 0.4–1.3 s). **Book page:** every step (court/date picks, Continue, progress-bar jumps, a slot being taken), switching tabs, choosing a class, and submitting or starting another class registration now scroll the page so the Court booking / Class / event tabs sit just under the header (v7.12 behaviour, specced but not built until now). Build only: the mockup's search bar has no pop-up calendar, it loads no data, and it already scrolls the Book tabs into view. §3, §4, §6 updated |
+| v7.51 | New shortcut address for admins: **admin.smashcorner-qc.com** opens the admin console at smashcorner-qc.com/admin. Redirect only, sign-in unchanged. §7 updated |

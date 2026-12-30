@@ -2,12 +2,18 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
+// admin.smashcorner-qc.com is only a shortcut to the console on the main site (spec §7 Access). Temporary (307)
+// redirects, so browsers don't cache them if the console ever moves to the subdomain itself.
+const onAdminHost = { has: [{ type: "host" as const, value: "admin\\.smashcorner-qc\\.com" }], permanent: false };
+
 const nextConfig: NextConfig = {
   // a second dev server (e.g. automated checks) must use its own cache folder, or it corrupts .next for the main one
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // Removed pages (spec §2, v4.60) and alias routes
   async redirects() {
     return [
+      { source: "/admin/:path*", destination: "https://smashcorner-qc.com/admin/:path*", ...onAdminHost },
+      { source: "/:path*", destination: "https://smashcorner-qc.com/admin", ...onAdminHost },
       { source: "/about", destination: "/", permanent: true },
       { source: "/pricing", destination: "/", permanent: true },
       { source: "/events", destination: "/programs#pe-events", permanent: true },
