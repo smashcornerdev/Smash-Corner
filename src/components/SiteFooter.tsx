@@ -17,7 +17,7 @@ export default function SiteFooter() {
             <ul>
               <li><Link href="/book">Book a Court</Link></li>
               <li><Link href="/contact#faq-sec">FAQ</Link></li>
-              <li><Link href="/policy">Booking Policy</Link></li>
+              <li><Link href="/policy">House Rules</Link></li>
               <li><Link href="/contact">Contact</Link></li>
               <li><Link href="/admin">Admin Login</Link></li>
             </ul>

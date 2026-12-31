@@ -67,7 +67,7 @@ export async function removeFromCartAction(holdId: string) {
 
 /* "Send booking request" (no payment yet, spec §6 Send request) */
 export async function submitRequestAction(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  if (fd.get("agree") !== "on") return { ok: false, error: "You need to agree to the policy to book." };
+  if (fd.get("agree") !== "on") return { ok: false, error: "You need to agree to the House Rules to book." };
   let orderId: string;
   try {
     const reward = String(fd.get("reward") ?? "");

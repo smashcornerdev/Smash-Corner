@@ -66,7 +66,7 @@ export async function checkReward(rewardId: string, userId: string | null, items
   let split: number[];
   let note = "";
   if (r.kind === "hours") {
-    // the first hours in the cart are free (court fee only; equipment is still charged)
+    // the first hours in the cart are free (court fee only; entry fees and equipment are still charged)
     let hoursLeft = r.value ?? 0;
     split = items.map((it, i) => {
       const take = Math.min(hoursLeft, it.hours);
@@ -75,7 +75,7 @@ export async function checkReward(rewardId: string, userId: string | null, items
     });
     const freeHrs = (r.value ?? 0) - hoursLeft;
     if (hoursLeft > 0 && freeHrs > 0) note = `Your cart has ${freeHrs} hour${freeHrs === 1 ? "" : "s"}, so only ${freeHrs} of the ${r.value} free hours are used.`;
-    else note = "Court fee only. Equipment is still charged.";
+    else note = "Court fee only. Entry fees and equipment are still charged.";
   } else if (r.kind === "equipment") {
     split = items.map((it, i) => Math.min(room[i], it.equipmentFee));
     if (!split.some((x) => x > 0)) return { ok: false, error: "There is no equipment rental in this booking to make free." };

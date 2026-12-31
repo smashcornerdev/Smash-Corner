@@ -25,9 +25,9 @@ export type Order = {
 };
 export type Booking = {
   id: string; ref: string; order_id: string; court_id: string; date: string; hours: number[]; players: number;
-  equipment: Equipment; court_fee: number; equipment_fee: number; total: number; status: RequestStatus;
+  equipment: Equipment; court_fee: number; entry_fee: number; equipment_fee: number; total: number; status: RequestStatus;
   discount?: number; // this booking's share of the order's promo discount (spec §21.4)
-  reward_discount?: number; // its share of the order's loyalty reward (spec §21.3); total = court_fee + equipment_fee − discount − reward_discount
+  reward_discount?: number; // its share of the order's loyalty reward (spec §21.3); total = court_fee + entry_fee + equipment_fee − discount − reward_discount
   name: string; email: string; phone: string; reason: string; refund_pct: number | null; edited: boolean;
   waitlist_id: string | null; reminded_at: string | null; created_at: string; updated_at: string;
 };
@@ -35,7 +35,7 @@ export type BookingWithOrder = Booking & { orders: Order };
 
 export type Hold = {
   id: string; session_id: string; court_id: string; date: string; hours: number[]; players: number;
-  equipment: Equipment; court_fee: number; equipment_fee: number; total: number; name: string; email: string;
+  equipment: Equipment; court_fee: number; entry_fee: number; equipment_fee: number; total: number; name: string; email: string;
   phone: string; waitlist_id: string | null; expires_at: string; created_at: string;
 };
 

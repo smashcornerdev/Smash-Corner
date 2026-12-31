@@ -361,6 +361,8 @@ html[data-phase="2"] .p1{display:none!important}
 .foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px}
 .foot-grid>*{min-width:0}
 .foot-grid h4{color:var(--accent);margin-bottom:12px;font-size:.8rem}
+.rules-card{background:#000;border:1px solid rgb(255 255 255 / .16);border-radius:18px;padding:clamp(20px,4vw,36px)}
+.rules-card>div:first-child>h3,.rules-card>h3:first-child{margin-top:0!important}
 .foot-grid ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:.92rem}
 .foot-grid a{color:var(--fg);text-decoration:none}
 .foot-grid a:hover{color:var(--accent)}
@@ -1305,7 +1307,7 @@ window.SplashCtl={seek:function(ms){cancelAnimationFrame(raf);render(Math.max(0,
       </div>
       <div><h4>Visit</h4><ul><li>98 Maria Clara St. corner Sto. Domingo Ave., Quezon City</li><li>Daily 7:00 AM – 10:00 PM</li><li>(02) 8332 1900</li><li>smash.corner2026@gmail.com</li></ul></div>
       <div><h4>Explore</h4><ul><li><a href="#courts">Courts</a></li><li><a href="#gallery">Gallery</a></li><li><a href="#programs">Programs &amp; Events</a></li></ul></div>
-      <div><h4>Help</h4><ul><li><a href="#book">Book a Court</a></li><li><a href="#faq">FAQ</a></li><li><a href="#policy">Booking Policy</a></li><li><a href="#contact">Contact</a></li><li class="p2"><a href="#account">My Account</a></li><li><a href="#admin">Admin Login</a></li></ul></div>
+      <div><h4>Help</h4><ul><li><a href="#book">Book a Court</a></li><li><a href="#faq">FAQ</a></li><li><a href="#policy">House Rules</a></li><li><a href="#contact">Contact</a></li><li class="p2"><a href="#account">My Account</a></li><li><a href="#admin">Admin Login</a></li></ul></div>
     </div>
     <div class="foot-bottom"><span>© 2026 Smash Corner · smashcorner-qc.com</span><span>Mockup demo · all text and prices are placeholders</span></div>
   </div>
@@ -1332,9 +1334,9 @@ window.SplashCtl={seek:function(ms){cancelAnimationFrame(raf);render(Math.max(0,
 /* thick arrowhead icon: AH() right, AH('l') left, AH('u') up, AH('d') down */
 const AH=d=>'<svg class="ah'+(d?' ah-'+d:'')+'" viewBox="0 0 10 16" aria-hidden="true"><path d="M2.5 2.5 8 8l-5.5 5.5"/><\/svg>';
 const COURTS=[
-  {id:'t1',name:'Tennis Court 1',type:'tennis',rate:1200,min:1,max:4,note:'Includes ball boy',surface:'Hard court',size:'23.77 × 10.97 m'},
-  {id:'p1',name:'Pickleball Court 1',type:'pickle',rate:800,min:2,max:6,note:'Up to 6 people only',surface:'Cushioned acrylic',size:'13.41 × 6.10 m'},
-  {id:'p2',name:'Pickleball Court 2',type:'pickle',rate:800,min:2,max:6,note:'Up to 6 people only',surface:'Cushioned acrylic',size:'13.41 × 6.10 m'}
+  {id:'t1',name:'Tennis Court 1',type:'tennis',rate:1100,min:1,max:4,note:'Includes ball boy',surface:'Hard court',size:'23.77 × 10.97 m'},
+  {id:'p1',name:'Pickleball Court 1',type:'pickle',rate:700,min:2,max:6,note:'Up to 6 people only',surface:'Cushioned acrylic',size:'13.41 × 6.10 m'},
+  {id:'p2',name:'Pickleball Court 2',type:'pickle',rate:700,min:2,max:6,note:'Up to 6 people only',surface:'Cushioned acrylic',size:'13.41 × 6.10 m'}
 ];
 const EQUIP=[
   {id:'racket',name:'Tennis Racket',rate:150,type:'tennis'},
@@ -1342,6 +1344,7 @@ const EQUIP=[
   {id:'paddle',name:'Pickleball Paddle',rate:100,type:'pickle'},
   {id:'pball',name:'Pickleball Ball',rate:30,type:'pickle'}
 ];
+const ENTRY_FEE=100; /* per player, once per court booking */
 const OPEN=7, CLOSE=22;
 const HOURS=Array.from({length:CLOSE-OPEN},(_,i)=>OPEN+i);
 /* Roles (both phases): 2 super-admins (everything) + 3 admins (bookings, classes, calendar only). */
@@ -1410,7 +1413,7 @@ const OPEN_ST=['pending','awaiting','verify'];
 const ACTIVE=b=>OPEN_ST.includes(b.status)||b.status==='approved';
 const validEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 const validPhone=v=>{const d=v.replace(/\D/g,'');return d.length>=10&&d.length<=13;};
-const calcTotal=(cid,hours,equip)=>{const c=court(cid);let t=c.rate*hours;Object.keys(equip||{}).forEach(k=>{const e=eqItem(k);if(e)t+=e.rate*(equip[k]||0)*hours;});return t;};
+const calcTotal=(cid,hours,equip,players)=>{const c=court(cid);let t=c.rate*hours+ENTRY_FEE*(players||0);Object.keys(equip||{}).forEach(k=>{const e=eqItem(k);if(e)t+=e.rate*(equip[k]||0)*hours;});return t;};
 const equipText=eq=>{const k=Object.keys(eq||{}).filter(x=>eq[x]>0);return k.length?k.map(x=>eq[x]+' × '+eqItem(x).name).join(', '):'None';};
 const maxKey=()=>{const d=new Date();d.setHours(0,0,0,0);d.setMonth(d.getMonth()+1);return dkey(d);};
 const slotStarted=(date,h)=>{const n=new Date();return date<today()||(date===today()&&h<=n.getHours());};
@@ -1460,7 +1463,7 @@ function seed(){
   const s={v:2,flowV:2,seq:1042,bookings:[],waitlist:[],emails:[],cart:[],customer:null,admin:null,log:[],lastOrder:[],closures:[],classes:[],regs:[],cseq:2001,
     inventory:{racket:{owned:10,out:0},tball:{owned:12,out:0},paddle:{owned:16,out:1},pball:{owned:30,out:2}}};
   const now=Date.now();
-  const mk=o=>{const b=Object.assign({id:uid(),ref:'SC-'+(s.seq++),status:'approved',players:2,equip:{},method:'gcash',payRef:'REF-'+Math.floor(10000000+Math.random()*89999999),proof:null,createdAt:now-6*3600e3,reason:'',refund:null},o);b.total=calcTotal(b.court,b.slots.length,b.equip);s.bookings.push(payState(b));return b;};
+  const mk=o=>{const b=Object.assign({id:uid(),ref:'SC-'+(s.seq++),status:'approved',players:2,equip:{},method:'gcash',payRef:'REF-'+Math.floor(10000000+Math.random()*89999999),proof:null,createdAt:now-6*3600e3,reason:'',refund:null},o);b.total=calcTotal(b.court,b.slots.length,b.equip,b.players);s.bookings.push(payState(b));return b;};
   const d1=dkey(addDays(1)),d2=dkey(addDays(2)),d3=dkey(addDays(3));
   const first=mk({status:'pending',court:'p1',date:d1,slots:[9,10],name:'Juan Dela Cruz',phone:'0917 123 4567',email:'juan.delacruz@example.com',players:4,equip:{paddle:4,pball:2},method:'gcash',createdAt:now-40*60e3});
   mk({status:'verify',court:'t1',date:d2,slots:[17],name:'Maria Santos',phone:'0918 555 0101',email:'maria.santos@example.com',players:2,equip:{racket:2,tball:1},method:'bdo',createdAt:now-95*60e3});
@@ -1527,7 +1530,7 @@ function seedFree(s,cid,day,len,o){
   for(let d=0;d<14;d++){const date=dkey(addDays(day+(day<0?-d:d)));for(let h=CLOSE-len;h>=OPEN;h--){
     const sl=[];for(let x=h;x<h+len;x++)sl.push(x);if(sl.some(x=>busy(date,x)))continue;
     const b=Object.assign({id:uid(),ref:'SC-'+(s.seq++),status:'approved',court:cid,date,slots:sl,players:2,equip:{},method:'gcash',payRef:'REF-'+Math.floor(10000000+Math.random()*89999999),proof:null,createdAt:now-(day<0?3-day:2)*86400e3,reason:'',refund:null,name:u.name,phone:u.phone,email:u.email,uid:u.id},o);
-    b.total=calcTotal(cid,sl.length,b.equip);s.bookings.push(payState(b));return b;}}return null;
+    b.total=calcTotal(cid,sl.length,b.equip,b.players);s.bookings.push(payState(b));return b;}}return null;
 }
 function seedAccount(s){
   const u=DEMO_USER,now=Date.now();
@@ -1664,7 +1667,7 @@ function equipAvail(item,date,slots,opt){
 
 /* ================= EMAIL ================= */
 function bookingRows(b){
-  return '<table><tr><td>Reference</td><td><b>'+esc(b.ref)+'</b></td></tr><tr><td>Court</td><td>'+esc(court(b.court).name)+'</td></tr>'+(b.coach&&coachOf(b.coach)?'<tr><td>Coach</td><td>'+esc(coachOf(b.coach).name)+' ('+peso(b.coachRate)+' / hr)</td></tr>':'')+'<tr><td>Date</td><td>'+esc(fmtDateLong(b.date))+'</td></tr><tr><td>Time</td><td>'+esc(fmtRange(b.slots))+'</td></tr><tr><td>Players</td><td>'+b.players+'</td></tr><tr><td>Equipment</td><td>'+esc(equipText(b.equip))+'</td></tr><tr><td>Total</td><td><b>'+peso(b.total)+'</b></td></tr></table>';
+  return '<table><tr><td>Reference</td><td><b>'+esc(b.ref)+'</b></td></tr><tr><td>Court</td><td>'+esc(court(b.court).name)+'</td></tr>'+(b.coach&&coachOf(b.coach)?'<tr><td>Coach</td><td>'+esc(coachOf(b.coach).name)+' ('+peso(b.coachRate)+' / hr)</td></tr>':'')+'<tr><td>Date</td><td>'+esc(fmtDateLong(b.date))+'</td></tr><tr><td>Time</td><td>'+esc(fmtRange(b.slots))+'</td></tr><tr><td>Players</td><td>'+b.players+'</td></tr><tr><td>Entry fee</td><td>'+peso(ENTRY_FEE*b.players)+'</td></tr><tr><td>Equipment</td><td>'+esc(equipText(b.equip))+'</td></tr><tr><td>Total</td><td><b>'+peso(b.total)+'</b></td></tr></table>';
 }
 const FOOT='<div class="em-foot">To cancel or reschedule, contact us: (02) 8332 1900 · smash.corner2026@gmail.com. Online cancellation is not available.<br>Smash Corner · 98 Maria Clara St. corner Sto. Domingo Ave., Quezon City · smashcorner-qc.com</div>';
 function sendEmail(o){
@@ -1773,7 +1776,7 @@ function addDemoOrder(s){
   const free=(cid,h)=>!s.bookings.some(b=>ACTIVE(b)&&b.court===cid&&b.date===p.date&&b.slots.includes(h))&&!(s.closures||[]).some(c=>c.courts.includes(cid)&&clOn(c,p.date)&&h>=c.start&&h<c.end)&&!(s.classes||[]).some(k=>k.status!=='cancelled'&&k.court===cid&&k.date===p.date&&h>=k.start&&h<k.end);
   for(const cid of ['t1','p1'])for(let h=CLOSE-1;h>=OPEN+10;h--){if(!free(cid,h))continue;
     const b=Object.assign({},p,{id:uid(),ref:'SC-'+(s.seq++),court:cid,slots:[h],equip:{},players:2,coach:null,coachRate:null,promo:null,promoDisc:0,loyaltyHours:null});
-    b.total=calcTotal(cid,1,{});s.bookings.push(b);return;}
+    b.total=calcTotal(cid,1,{},b.players);s.bookings.push(b);return;}
 }
 const orderSiblings=b=>S.bookings.filter(x=>x.order&&x.order===b.order&&x.status===b.status);
 /* pending bookings grouped by order, newest order first */
@@ -1834,7 +1837,7 @@ function release(cid,date,hours){hours.forEach(h=>processSlot(cid,date,h));}
 function cancelB(b,reason,refund){b.status='cancelled';b.reason=reason;b.refund=refund;logA('Cancelled',b.ref,reason);custEmail(b,'Booking cancelled – '+b.ref,'Booking cancelled','your booking has been cancelled.','<p><b>Reason:</b> '+esc(reason)+'</p><p><b>Refund:</b> '+refund+'% ('+peso(Math.round(b.total*refund/100))+'), sent to your original payment method within 3–5 business days.</p>');release(b.court,b.date,b.slots);save();toast(b.ref+' cancelled. Customer emailed.','warn');}
 function editB(b,n){
   const old={court:b.court,date:b.date,slots:b.slots.slice(),players:b.players,equip:Object.assign({},b.equip),total:b.total};
-  b.court=n.court;b.date=n.date;b.slots=n.slots.slice().sort((x,y)=>x-y);b.players=n.players;b.equip=n.equip;b.total=courtPrice(b.court,b.slots.length,b.equip,Math.min(b.loyaltyHours||0,b.slots.length))+(b.coach?(b.coachRate||0)*b.slots.length:0);if(b.promoDisc)b.total=Math.max(0,b.total-b.promoDisc);b.edited=true;
+  b.court=n.court;b.date=n.date;b.slots=n.slots.slice().sort((x,y)=>x-y);b.players=n.players;b.equip=n.equip;b.total=courtPrice(b.court,b.slots.length,b.equip,Math.min(b.loyaltyHours||0,b.slots.length),b.players)+(b.coach?(b.coachRate||0)*b.slots.length:0);if(b.promoDisc)b.total=Math.max(0,b.total-b.promoDisc);b.edited=true;
   const freed=(old.court!==b.court||old.date!==b.date)?old.slots:old.slots.filter(h=>!b.slots.includes(h));
   const diff=b.total-old.total;
   const was='<p><b>Previous booking</b></p><table><tr><td>Court</td><td class="em-old">'+esc(court(old.court).name)+'</td></tr><tr><td>Date</td><td class="em-old">'+esc(fmtDateLong(old.date))+'</td></tr><tr><td>Time</td><td class="em-old">'+esc(fmtRange(old.slots))+'</td></tr><tr><td>Total</td><td class="em-old">'+peso(old.total)+'</td></tr></table>'+(diff?'<p><b>Price difference:</b> '+(diff>0?'balance due '+peso(diff):'refund of '+peso(-diff))+'</p>':'');
@@ -1913,10 +1916,10 @@ function closeOverlay(){$('#overlay').innerHTML='';LB=null;if(lastFocus&&lastFoc
 const isOpen=()=>!!$('#overlay').firstChild;
 
 /* ================= PUBLIC VIEWS ================= */
-const TITLES={home:'Tennis & Pickleball Courts in Quezon City',courts:'Courts',book:'Book a Court',gallery:'Gallery',programs:'Programs & Events',events:'Programs & Events',faq:'Contact',contact:'Contact',cart:'Your Cart',pay:'Booking Request',payment:'Payment',done:'Request Sent',policy:'Booking Policy',admin:'Admin Console'};
+const TITLES={home:'Tennis & Pickleball Courts in Quezon City',courts:'Courts',book:'Book a Court',gallery:'Gallery',programs:'Programs & Events',events:'Programs & Events',faq:'Contact',contact:'Contact',cart:'Your Cart',pay:'Booking Request',payment:'Payment',done:'Request Sent',policy:'House Rules',admin:'Admin Console'};
 function pageTop(eyebrow,title,lead){return '<section class="wrap page-top"><p class="eyebrow">'+eyebrow+'</p><h1 class="rise" style="margin-top:10px">'+title+'</h1>'+(lead?'<p class="lead">'+lead+'</p>':'')+'</section>';}
 function courtCard(c,i){
-  return '<article class="badge court-card rv"><div class="in">'+courtShots(c,['lime','lav','dark'][i%3])+'<div class="body"><h3>'+c.name+'</h3><div class="meta"><span>'+c.min+'–'+c.max+' players · '+c.surface+'</span></div><p class="muted" style="font-size:.86rem;margin:2px 0 0">'+c.note+'</p><div class="price">'+peso(c.rate)+'<span class="muted" style="font-family:var(--body);font-size:.85rem"> / hour</span></div><p class="muted" style="font-size:.9rem">'+(c.type==='tennis'?'Regulation dimensions and a consistent bounce, suited to singles, doubles and coaching drills.':'Official dimensions on a cushioned surface that is easier on the knees. Ideal for doubles and open play.')+'</p><button class="btn btn-ghost btn-sm" data-act="book-court" data-id="'+c.id+'">Book this court</button></div></div></article>';
+  return '<article class="badge court-card rv"><div class="in">'+courtShots(c,['lime','lav','dark'][i%3])+'<div class="body"><h3>'+c.name+'</h3><div class="meta"><span>'+c.min+'–'+c.max+' players · '+c.surface+'</span></div><p class="muted" style="font-size:.86rem;margin:2px 0 0">'+c.note+'</p><div class="price">'+peso(c.rate)+'<span class="muted" style="font-family:var(--body);font-size:.85rem"> / hour + '+peso(ENTRY_FEE)+' entry fee per player</span></div><p class="muted" style="font-size:.9rem">'+(c.type==='tennis'?'Regulation dimensions and a consistent bounce, suited to singles, doubles and coaching drills.':'Official dimensions on a cushioned surface that is easier on the knees. Ideal for doubles and open play.')+'</p><button class="btn btn-ghost btn-sm" data-act="book-court" data-id="'+c.id+'">Book this court</button></div></div></article>';
 }
 function vHome(){
   const tick='<span>Tennis</span><span>Pickleball</span><span>Open 7 AM daily</span><span>Book online</span><span>Rent equipment</span><span>Quezon City</span>';
@@ -1942,7 +1945,7 @@ function vHome(){
 }
 function vCourts(){
   return pageTop('Courts','Pick your surface','One tennis court and two pickleball courts, all lit for evening play. Compare player limits and rates, then book the one that suits your game.')+
-  '<section class="sec wrap" style="padding-top:28px"><div class="g3">'+COURTS.map((c,i)=>'<article class="badge court-card rv"><div class="in">'+courtShots(c,['lime','lav','dark'][i])+'<div class="body"><h3>'+c.name+'</h3><dl class="spec"><dt>Players</dt><dd>'+c.min+'–'+c.max+'</dd><dt>Lights</dt><dd>Until 10:00 PM</dd><dt>Rate</dt><dd class="lime">'+peso(c.rate)+' / hour</dd><dt>Note</dt><dd>'+c.note+'</dd></dl><button class="btn btn-ghost btn-sm" data-act="book-court" data-id="'+c.id+'">Book this court</button></div></div></article>').join('')+'</div></section>'+
+  '<section class="sec wrap" style="padding-top:28px"><div class="g3">'+COURTS.map((c,i)=>'<article class="badge court-card rv"><div class="in">'+courtShots(c,['lime','lav','dark'][i])+'<div class="body"><h3>'+c.name+'</h3><dl class="spec"><dt>Players</dt><dd>'+c.min+'–'+c.max+'</dd><dt>Lights</dt><dd>Until 10:00 PM</dd><dt>Rate</dt><dd class="lime">'+peso(c.rate)+' / hour</dd><dt>Entry fee</dt><dd>'+peso(ENTRY_FEE)+' / player</dd><dt>Note</dt><dd>'+c.note+'</dd></dl><button class="btn btn-ghost btn-sm" data-act="book-court" data-id="'+c.id+'">Book this court</button></div></div></article>').join('')+'</div></section>'+
   '<section class="sec wrap" style="padding-top:0"><div class="sec-head"><div class="stack"><p class="eyebrow">Facilities & Amenities</p><h2>Everything off court</h2></div></div><div class="g3">'+
     [['park','Parking','On-site parking for players and guests during your booking.'],['shower','Shower & Bathrooms','Clean showers and restrooms to freshen up after a game.'],['wifi','Free Wi-Fi','Complimentary Wi-Fi across the courts and lounge.'],['seat','Waiting Lounge','A shaded seating area to rest between games or watch a match.']].map(a=>'<div class="amen rv">'+IC[a[0]]+'<div><h4>'+a[1]+'</h4><p class="muted" style="font-size:.9rem;margin-top:4px">'+a[2]+'</p></div></div>').join('')+'</div></section>';
 }
@@ -1995,8 +1998,8 @@ function vProgEvents(){
 }
 /* FAQ lives on the Contact page (v4.60); #faq opens Contact at this section */
 function faqSection(){
-  const q=[['How do I book a court?','Choose a court, date and time on the Book page, add it to your cart and send your request. Once an admin approves it, we email you the payment details. Pay within 24 hours and upload your proof of payment. Items in your cart are held for 15 minutes while you finish your request.'],['When is my booking confirmed?','After you pay and an admin checks your proof of payment. You get an email once it is confirmed. We review payments within 24 hours, usually much sooner.'],['Which payment methods do you accept?','BDO, BPI, GCash and Maya. The account details are in your approval email; please pay the exact amount shown.'],['Can I cancel or reschedule online?','No. Please contact us and an admin will update your booking. See the Booking Policy for refunds.'],['What is the waitlist?','If a slot is taken, join the waitlist. If it frees up, the first person in line gets an email with a link that holds the slot for 2 hours.'],['Can I rent equipment?','Yes: rackets, paddles and balls, charged per item, per hour. Add them when you book and they will be ready at the court. Please return them when your time is up.'],['What are your opening hours?','Daily, 7:00 AM to 10:00 PM, in 1-hour slots.'],['Do I need an account?','No. You book as a guest with your name, number and email.']];
-  return '<section class="sec wrap" id="faq-sec" style="padding-top:8px"><div class="sec-head"><div class="stack"><p class="eyebrow">FAQ</p><h2>Questions, answered</h2></div></div><div class="stack" style="gap:8px;max-width:860px">'+q.map(x=>'<details class="card" style="padding:0"><summary style="padding:16px 18px;cursor:pointer;font-weight:600">'+x[0]+'</summary><p class="muted" style="padding:0 18px 18px">'+x[1]+'</p></details>').join('')+'</div><p style="margin-top:20px"><a href="#policy">Read the full Booking Policy '+AH()+'</a></p></section>';
+  const q=[['How do I book a court?','Choose a court, date and time on the Book page, add it to your cart and send your request. Once an admin approves it, we email you the payment details. Pay within 24 hours and upload your proof of payment. Items in your cart are held for 15 minutes while you finish your request.'],['How much does a court cost?','Each court has an hourly rate, shown on the Courts page and when you book. There is also a '+peso(ENTRY_FEE)+' entry fee for each player, charged once per booking. Equipment rental is extra.'],['When is my booking confirmed?','After you pay and an admin checks your proof of payment. You get an email once it is confirmed. We review payments within 24 hours, usually much sooner.'],['Which payment methods do you accept?','BDO, BPI, GCash and Maya. The account details are in your approval email; please pay the exact amount shown.'],['Can I cancel or reschedule online?','No. Please contact us and an admin will update your booking. Refunds when you cancel: 100% if 48 hours or more before start, 50% if 24–48 hours before, none after that or for a no-show.'],['What is the waitlist?','If a slot is taken, join the waitlist. If it frees up, the first person in line gets an email with a link that holds the slot for 2 hours.'],['Can I rent equipment?','Yes: rackets, paddles and balls, charged per item, per hour. Add them when you book and they will be ready at the court. Please return them when your time is up.'],['What are your opening hours?','Daily, 7:00 AM to 10:00 PM, in 1-hour slots.'],['Do I need an account?','No. You book as a guest with your name, number and email.']];
+  return '<section class="sec wrap" id="faq-sec" style="padding-top:8px"><div class="sec-head"><div class="stack"><p class="eyebrow">FAQ</p><h2>Questions, answered</h2></div></div><div class="stack" style="gap:8px;max-width:860px">'+q.map(x=>'<details class="card" style="padding:0"><summary style="padding:16px 18px;cursor:pointer;font-weight:600">'+x[0]+'</summary><p class="muted" style="padding:0 18px 18px">'+x[1]+'</p></details>').join('')+'</div><p style="margin-top:20px"><a href="#policy">Read the full House Rules '+AH()+'</a></p></section>';
 }
 function vContact(){
   return pageTop('Contact','Get in touch','Questions about bookings, programs or private events? Send us a message or call, and our team will get back to you.')+
@@ -2004,12 +2007,9 @@ function vContact(){
   '<div class="stack"><iframe src="https://maps.google.com/maps?q=14.627726,121.005311&amp;z=17&amp;output=embed" title="Map to Smash Corner" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen style="width:100%;aspect-ratio:16/11;border:0;border-radius:14px"><\/iframe><dl class="spec" style="font-size:.95rem"><dt>Address</dt><dd>98 Maria Clara St. corner Sto. Domingo Ave., Quezon City</dd><dt>Hours</dt><dd>Daily, 7:00 AM – 10:00 PM</dd><dt>Phone</dt><dd>(02) 8332 1900</dd><dt>Email</dt><dd>smash.corner2026@gmail.com</dd></dl></div></div></section>'+faqSection();
 }
 function vPolicy(){
-  const sec=(t,items,start)=>'<h3 style="margin-top:28px">'+t+'</h3><ol start="'+start+'" class="muted" style="display:flex;flex-direction:column;gap:8px;padding-left:22px;margin-top:12px">'+items.map(i=>'<li>'+i+'</li>').join('')+'</ol>';
-  return pageTop('Booking Policy','Booking & refund policy','How booking requests, payments, changes and refunds work at Smash Corner.')+
-  '<section class="sec wrap" style="padding-top:12px;max-width:820px">'+
-  sec('Bookings',['A booking request is reviewed by an admin first. Once it is approved, you get an email with the amount and payment details.','Pay within 24 hours of approval. Unpaid requests expire and the time is released.','Pay the exact amount shown and upload a clear proof of payment. A booking is only confirmed once an admin verifies your payment; you will receive a confirmation email.','Items in the cart are held for 15 minutes. Admins review requests and payments within 24 hours (usually much sooner).'],1)+
-  sec('Cancellations & Rescheduling',['Customers cannot cancel or reschedule online. Please contact us; an admin will make the change.','Rescheduling is free once per booking if requested at least 24 hours before the start time, subject to availability.','Refunds for cancellations requested by the customer: 48 hours or more before start, 100%. 24–48 hours before start, 50%. Less than 24 hours or no-show, no refund.','If Smash Corner cancels (maintenance, weather, emergencies), you get a full refund or a free reschedule.','Rejected bookings are refunded in full within 3–5 business days, to the original payment method.'],5)+
-  sec('On the Court',['Please arrive 10 minutes early. Late arrival does not extend your booked time.','Proper court shoes are required (non-marking soles).','Rented equipment must be returned at the end of the booking; damaged or lost items will be charged.','Maximum players per court as stated on the booking form.'],10)+'</section>';
+  const secs=[{"title":"1.0 General Rules","items":["Reserve courts in advance. Walk-In play is allowed only on unreserved courts.","Play ends promptly at the scheduled time so the next group can start on time.","Be courteous, respect other players, and use polite language at all times.","Smoking, vaping, alcohol, and illegal substances are not permitted on or near the courts.","Pets are not allowed in the court area, except service animals."]},{"title":"2.0 Court Reservations and Time Limits","items":["A court play is limited to 1 hour.","Players must check in before using a reserved court.","Repeated no-shows may result in loss of booking privileges.","Court time must not be sold or sublet. Lessons and clinics require prior approval from management."]},{"title":"3.0 Attire and Equipment","items":["Wear non-marking tennis or court shoes. Running shoes with heavy treads, cleats, and street shoes are not allowed.","Appropriate sports attire is required. Shirts must be worn at all times.","Use only tennis balls on tennis courts and pickleballs on pickleball courts.","Keep bags, bottles, and equipment off the playing surface and behind the baseline or fence.","Only water or sports drinks are allowed on court. Glass containers are prohibited."]},{"title":"4.0 Tennis Court Rules","items":["Allow play to finish before crossing behind or between courts. Wait until the point ends.","Return stray balls promptly and politely. Call \"ball on court\" to stop play if needed.","Make line calls honestly: if the ball is in doubt, it is good for your opponent.","Keep noise to a reasonable level during points.","Do not hit tennis balls against fences, walls, or nets.","Do not drag or lean on nets. Report damage to staff."]},{"title":"5.0 Pickleball Court Rules","items":["Use only approved pickleball paddles and outdoor or indoor balls suited to the surface.","Call the score before each serve and stay out of the non-volley zone unless the ball has bounced.","Keep play and conversations at a considerate volume, especially during peak hours.","Do not set up or move portable nets without permission."]},{"title":"6.0 Safety","items":["Warm up and stay hydrated. Stop play if you feel unwell.","Stop play when the surface is wet or slippery.","Report injuries, hazards, or damaged equipment to staff immediately.","Keep walkways, gates, and emergency exits clear.","Children under 12 who will play must be supervised by an adult at all times. Children who are not playing should stay out of the courts."]},{"title":"7.0 Care of Facilities","items":["Put trash and used balls in the proper bins.","Close gates after entering or leaving.","Turn off lights if you are the last to leave, when applicable.","Players are responsible for any damage they cause."]},{"title":"8.0 Equipment Rentals","items":["Rackets, paddles, and balls are available for rent at the front desk, subject to availability.","Renters must present a valid ID, which will be held until the equipment is returned.","Rental fees are payable before use. Rates are posted at the website and front desk.","Equipment must be returned immediately after play, in the same condition it was issued.","Renters are responsible for lost, damaged, or broken equipment and will be charged the replacement or repair cost.","Rented equipment may be used only on the courts and may not be taken out of the facility."]},{"title":"9.0 Private Events, Tournaments and Other Celebrations","items":["Courts may be reserved for private events, tournaments, and celebrations only with prior written approval from management.","Requests must be submitted at least 7 days before the event, stating the date, time, number of guests, and the courts needed.","An event deposit and applicable fees must be paid to confirm the booking. Rates are available from management.","The organizer is responsible for the conduct of all participants and guests and must ensure that these House Rules are followed.","Decorations, banners, sound systems, and food and beverage setups require advance approval and must not damage the courts, nets, or fences.","Events must end at the approved time. The organizer must leave the area clean and clear of trash and decorations.","Management may cancel, reschedule, or limit an event in the event of bad weather or unsafe conditions, or if these rules are violated."]},{"title":"10.0 Liability","items":["All players, guests, and spectators use the courts and facilities at their own risk.","Tennis and pickleball involve a risk of injury. By playing, participants accept this risk and confirm that they are physically fit to play.","The facility, its management, and its staff are not liable for any injury, accident, illness, or death arising from the use of the courts, except where required by law.","The facility is not responsible for lost, stolen, or damaged personal belongings. Please keep valuables with you.","Players are liable for any damage to property or injury to others caused by their negligence or misconduct.","Parents or guardians are responsible for their children and for any liability arising from their actions.","Organizers of private events and tournaments are responsible for the safety and conduct of their participants and guests."]},{"title":"11.0 Enforcement","items":[],"intro":["Staff may ask any player who breaks these rules to leave the court. Repeated or serious violations may lead to a warning, suspension of court privileges, or removal of membership.","Please direct questions or concerns to the facility staff. Management reserves the right to modify, reschedule or cancel reservations in the event of bad weather, calamity or any conditions deemed unsafe to play."]},{"title":"12.0 Player Waiver and Acknowledgment","items":["I am physically fit to play tennis or pickleball and voluntarily participate at my own risk.","I understand that these sports carry a risk of injury, and I accept full responsibility for any injury, loss, or damage that I may suffer while using the facility, except where the law provides otherwise.","I release the facility, its management, and its staff from liability arising from my use of the courts, equipment, and premises.","I will be responsible for any damage or injury caused by my negligence or misconduct, including that of any minor under my care.","I understand that violation of the House Rules may result in a warning, suspension of court privileges, or removal from the premises."],"intro":["I confirm that I have read, understood, and agree to follow the House Rules of Smash Corner QC. I further acknowledge and agree that:"],"note":"For players under 18 years old, a parent or legal guardian must also agree."}];
+  return pageTop('House Rules','Tennis and Pickleball Court House Rules','Please read before playing. These rules keep our courts safe, fair, and enjoyable for everyone.')+
+  '<section class="sec wrap" style="padding-top:12px;max-width:820px"><div class="rules-card">'+secs.map(s=>'<h3 style="margin-top:28px">'+esc(s.title)+'</h3>'+(s.intro||[]).map(p=>'<p class="muted" style="margin-top:12px">'+esc(p)+'</p>').join('')+(s.items.length?'<ul class="muted" style="display:flex;flex-direction:column;gap:8px;padding-left:22px;margin-top:12px">'+s.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>':'')+(s.note?'<p class="muted" style="margin-top:12px">'+esc(s.note)+'</p>':'')).join('')+'</div></section>';
 }
 
 /* ================= BOOKING VIEWS ================= */
@@ -2028,11 +2028,13 @@ function summary(){
   lines.push('<div class="line"><span>Time</span><span style="text-align:right">'+(hrs?fmtRange(W.slots):'—')+'</span></div>');
   if(c&&hrs)lines.push('<div class="line"><span>'+peso(c.rate)+' × '+hrs+' hr</span><span class="tabnum">'+peso(c.rate*hrs)+'</span></div>');
   Object.keys(eq).filter(k=>eq[k]>0).forEach(k=>{const e=eqItem(k);lines.push('<div class="line"><span>'+eq[k]+' × '+e.name+' × '+hrs+' hr</span><span class="tabnum">'+peso(e.rate*eq[k]*hrs)+'</span></div>');});
+  const np=c?parseInt(W.players,10):0,heads=c&&np>=c.min&&np<=c.max?np:0;
+  if(c&&hrs)lines.splice(4,0,'<div class="line"><span>Entry fee: '+peso(ENTRY_FEE)+(heads?' × '+heads+(heads===1?' player':' players'):' per player')+'</span><span class="tabnum">'+(heads?peso(ENTRY_FEE*heads):'—')+'</span></div>');
   const fh=c&&hrs?wFree():0;
   if(fh)lines.push('<div class="line"><span>Loyalty reward ('+fh+' free hr)</span><span class="tabnum lime">−'+peso(c.rate*fh)+'</span></div>');
   const sco=BM==='coach'&&W.coach&&coachOf(W.coach),cfee=sco&&hrs?sco.rate*hrs:0;
   if(sco)lines.push('<div class="line"><span>'+esc(sco.name)+(hrs?' · '+peso(sco.rate)+' × '+hrs+' hr':'')+'</span><span class="tabnum">'+(hrs?peso(cfee):'—')+'</span></div>');
-  const tot=c&&hrs?courtPrice(c.id,hrs,eq,fh)+cfee:0;
+  const tot=c&&hrs?courtPrice(c.id,hrs,eq,fh,heads)+cfee:0;
   return '<aside class="summary" id="summary"><h4>Booking summary</h4>'+lines.join('')+'<div class="line total"><span>Total</span><span class="tabnum">'+peso(tot)+'</span></div>'+(W.claimId?'<div class="banner lime" style="font-size:.82rem">Waitlist claim · held for <b data-until="'+(S.waitlist.find(w=>w.id===W.claimId)||{}).claimExpires+'"></b></div>':'<p class="muted" style="font-size:.78rem">Slots are held for 15 minutes once added to your cart.</p>')+'</aside>';
 }
 /* Same heading for both modes so the switch stays in place */
@@ -2047,9 +2049,9 @@ function vBook(){
   const co=BM==='coach'&&W.coach?coachOf(W.coach):null;
   if(BM==='coach'&&W.step===1){
     body='<div class="panel"><div><h2 style="font-size:1.3rem">Choose a coach</h2><p class="muted" style="font-size:.88rem;margin-top:4px">A coach session books the coach and a court together. You pay the court fee plus the coach fee.</p></div>'+coachCards()+'</div>'+
-    (co?'<div class="panel" id="coachCourts" style="margin-top:16px"><div><h2 style="font-size:1.3rem">Choose a court</h2><p class="muted" style="font-size:.88rem;margin-top:4px">Courts for '+co.sports.map(x=>SPORT_LABEL[x].toLowerCase()).join(' or ')+' with '+esc(co.name)+'.</p></div><div class="pick-courts">'+COURTS.filter(c=>co.sports.includes(c.type==='pickle'?'pickle':'tennis')).map((c,i)=>'<button class="pick'+(W.court===c.id?' sel':'')+'" data-act="pick-court" data-id="'+c.id+'" aria-pressed="'+(W.court===c.id)+'">'+ph(courtArt(c),['lime','lav','dark'][i],c.name)+'<span class="b"><b>'+c.name+'</b><small>'+peso(c.rate)+' / hr court + '+peso(co.rate)+' / hr coach</small></span></button>').join('')+'</div></div>':'');
+    (co?'<div class="panel" id="coachCourts" style="margin-top:16px"><div><h2 style="font-size:1.3rem">Choose a court</h2><p class="muted" style="font-size:.88rem;margin-top:4px">Courts for '+co.sports.map(x=>SPORT_LABEL[x].toLowerCase()).join(' or ')+' with '+esc(co.name)+'.</p></div><div class="pick-courts">'+COURTS.filter(c=>co.sports.includes(c.type==='pickle'?'pickle':'tennis')).map((c,i)=>'<button class="pick'+(W.court===c.id?' sel':'')+'" data-act="pick-court" data-id="'+c.id+'" aria-pressed="'+(W.court===c.id)+'">'+ph(courtArt(c),['lime','lav','dark'][i],c.name)+'<span class="b"><b>'+c.name+'</b><small>'+peso(c.rate)+' / hr court + '+peso(co.rate)+' / hr coach + '+peso(ENTRY_FEE)+' entry fee per player</small></span></button>').join('')+'</div></div>':'');
   }else if(W.step===1){
-    body='<div class="panel"><div><h2 style="font-size:1.3rem">Choose a court</h2></div><div class="pick-courts">'+COURTS.map((c,i)=>'<div class="pick pick-court'+(W.court===c.id?' sel':'')+'" data-act="pick-court" data-id="'+c.id+'">'+courtShots(c,['lime','lav','dark'][i])+'<button type="button" class="b" data-act="pick-court" data-id="'+c.id+'" aria-pressed="'+(W.court===c.id)+'"><b>'+c.name+'</b><small>'+peso(c.rate)+' / hr · '+c.min+'–'+c.max+' players · '+c.note+'</small></button></div>').join('')+'</div></div>';
+    body='<div class="panel"><div><h2 style="font-size:1.3rem">Choose a court</h2></div><div class="pick-courts">'+COURTS.map((c,i)=>'<div class="pick pick-court'+(W.court===c.id?' sel':'')+'" data-act="pick-court" data-id="'+c.id+'">'+courtShots(c,['lime','lav','dark'][i])+'<button type="button" class="b" data-act="pick-court" data-id="'+c.id+'" aria-pressed="'+(W.court===c.id)+'"><b>'+c.name+'</b><small>'+peso(c.rate)+' / hr + '+peso(ENTRY_FEE)+' entry fee per player · '+c.min+'–'+c.max+' players · '+c.note+'</small></button></div>').join('')+'</div></div>';
   }else if(W.step===2){
     const t0=today(),max=maxKey();
     const cur=parseKey(t0),last=parseKey(max);
@@ -2116,8 +2118,8 @@ function vBook(){
     const c=court(W.court);const cu=prof();const claim=W.claimId&&S.waitlist.find(w=>w.id===W.claimId);
     const pre=claim||cu;
     const eqs=EQUIP.filter(e=>e.type===c.type);
-    body='<form class="panel" id="detailsForm" novalidate><h2 style="font-size:1.3rem">Your details</h2>'+acctNote()+(co?'<div class="banner lav">Coaching session with <b>'+esc(co.name)+'</b> on '+court(W.court).name+' · '+peso(co.rate)+' / hr coach fee + '+peso(court(W.court).rate)+' / hr court fee.</div>':'')+(claim?'<div class="banner lime">You are claiming a waitlisted slot. Finish before the hold runs out.</div>':'')+
-    '<div class="form-grid"><label class="f"><span>Name</span><input class="inp" id="dName" autocomplete="name" value="'+esc(pre.name||'')+'"><em class="err" id="eName"></em></label><label class="f"><span>Number</span><input class="inp" id="dPhone" type="tel" autocomplete="tel" placeholder="0917 123 4567" value="'+esc(pre.phone||'')+'"><em class="err" id="ePhone"></em></label><label class="f"><span>Email</span><input class="inp" id="dEmail" type="email" autocomplete="email" value="'+esc(pre.email||'')+'"><em class="err" id="eEmail"></em></label><label class="f"><span>Number of players ('+c.min+'–'+c.max+')</span><input class="inp" id="dPlayers" type="number" min="'+c.min+'" max="'+c.max+'" value="'+(W.players||pre.players||c.min)+'"><em class="err" id="ePlayers"></em></label></div>'+
+    body='<form class="panel" id="detailsForm" novalidate><h2 style="font-size:1.3rem">Your details</h2>'+acctNote()+(co?'<div class="banner lav">Coaching session with <b>'+esc(co.name)+'</b> on '+court(W.court).name+' · '+peso(co.rate)+' / hr coach fee + '+peso(court(W.court).rate)+' / hr court fee + '+peso(ENTRY_FEE)+' entry fee per player.</div>':'')+(claim?'<div class="banner lime">You are claiming a waitlisted slot. Finish before the hold runs out.</div>':'')+
+    '<div class="form-grid"><label class="f"><span>Name</span><input class="inp" id="dName" autocomplete="name" value="'+esc(pre.name||'')+'"><em class="err" id="eName"></em></label><label class="f"><span>Number</span><input class="inp" id="dPhone" type="tel" autocomplete="tel" placeholder="0917 123 4567" value="'+esc(pre.phone||'')+'"><em class="err" id="ePhone"></em></label><label class="f"><span>Email</span><input class="inp" id="dEmail" type="email" autocomplete="email" value="'+esc(pre.email||'')+'"><em class="err" id="eEmail"></em></label><label class="f"><span>Number of players ('+c.min+'–'+c.max+')</span><input class="inp" id="dPlayers" type="number" min="'+c.min+'" max="'+c.max+'" value="'+(W.players==null?'':W.players)+'"><em class="err" id="ePlayers"></em></label></div>'+
     '<fieldset style="border:0;padding:0;margin:0" class="stack"><legend style="font-weight:600;margin-bottom:10px">Rent equipment?</legend><div class="seg"><label><input type="radio" name="rent" value="yes" '+(W.rent==='yes'?'checked':'')+'> Yes</label><label><input type="radio" name="rent" value="no" '+(W.rent==='no'?'checked':'')+'> No</label></div><em class="err" id="eRent"></em>'+
     '<div class="eq-list" id="equipBox" '+(W.rent==='yes'?'':'hidden')+'>'+eqs.map(e=>{const av=equipAvail(e.id,W.date,W.slots);const q=Math.min(W.equip[e.id]||0,av);W.equip[e.id]=q;return '<div class="eq"><div><b>'+e.name+'</b><small>'+peso(e.rate)+' per item, per hour · '+(av?av+' available for your time':'Not available for this time')+'</small></div><div class="qty" data-eq="'+e.id+'" data-max="'+av+'"><button type="button" data-act="eq" data-d="-1" aria-label="Fewer '+e.name+'">−</button><output>'+q+'</output><button type="button" data-act="eq" data-d="1" aria-label="More '+e.name+'" '+(av?'':'disabled')+'>+</button></div></div>';}).join('')+'</div></fieldset>'+
     loyaltyNote()+
@@ -2141,7 +2143,7 @@ function vPay(){
   return pageTop('Booking request','Send your booking request','No payment yet. An admin reviews your request first. Once it\'s approved, we email you the payment details and you have 24 hours to pay.')+
   '<section class="wrap" style="padding-block:24px 60px"><div class="book-grid"><form class="panel" id="payForm" novalidate>'+(due<=0?'<div class="banner lime"><b>₱0 to pay.</b> Your free hours'+(pr?' and promo code':'')+' cover the whole booking, so no payment or receipt is needed.</div>':'')+
   '<div class="stack" style="gap:10px"><h3>How it works</h3><ol class="muted" style="display:flex;flex-direction:column;gap:6px;padding-left:22px;margin:0">'+how.map(x=>'<li>'+x+'</li>').join('')+'</ol></div>'+
-  '<div class="stack" style="gap:10px"><h3>Confirm</h3><label class="check"><input type="checkbox" id="agree"><span>I agree to the <a href="#policy">Booking & Refund Policy</a>.</span></label><em class="err" id="eAgree"></em></div>'+
+  '<div class="stack" style="gap:10px"><h3>Confirm</h3><label class="check"><input type="checkbox" id="agree"><span>I agree to the <a href="#policy">House Rules</a>.</span></label><em class="err" id="eAgree"></em></div>'+
   '<div class="row"><button class="btn btn-lime" type="submit">Send booking request</button><a href="#cart" class="btn btn-ghost">Back to cart</a></div></form>'+
   '<aside class="summary"><h4>Requesting</h4>'+S.cart.map(c=>'<div class="line"><span>'+court(c.court).name+coachTag(c)+'<br><small>'+fmtDate(c.date)+' · '+fmtRange(c.slots)+(c.loyaltyHours?' · '+c.loyaltyHours+' free hr':'')+'</small></span><span class="tabnum">'+peso(c.subtotal)+'</span></div>').join('')+promoLine(pr)+'<div class="line total"><span>Total</span><span class="tabnum">'+peso(Math.max(0,due))+'</span></div>'+promoBox(P,'court',pr)+(due>0?'<p class="muted" style="font-size:.78rem">You pay this after your request is approved.</p>':'')+'</aside></div></section>';
 }
@@ -2447,7 +2449,7 @@ function seedCoaches(s){
   const sess=(co,cid,from,len,o)=>{const c=s.coaches.find(x=>x.id===co);for(let d=from;d<from+21;d++){const date=dkey(addDays(d)),r=c.sched[parseKey(date).getDay()];if(!r||coachOffOn(c,date))continue;
     for(let h=r[0];h+len<=r[1];h++){const sl=[];for(let x=h;x<h+len;x++)sl.push(x);if(sl.some(x=>busy(cid,date,x)||s.bookings.some(b=>ACTIVE(b)&&b.coach===co&&b.date===date&&b.slots.includes(x))))continue;
       const b=Object.assign({id:uid(),ref:'SC-'+(s.seq++),status:'approved',court:cid,date,slots:sl,players:2,equip:{},method:'gcash',payRef:'REF-'+Math.floor(10000000+Math.random()*89999999),proof:null,createdAt:now-2*86400e3,reason:'',refund:null,coach:co,coachRate:c.rate},o);
-      b.total=calcTotal(cid,len,b.equip)+c.rate*len;s.bookings.push(payState(b));return b;}}return null;};
+      b.total=calcTotal(cid,len,b.equip,b.players)+c.rate*len;s.bookings.push(payState(b));return b;}}return null;};
   sess('co1','t1',2,2,{status:'awaiting',name:DEMO_USER.name,email:DEMO_USER.email,phone:DEMO_USER.phone,uid:DEMO_USER.id,createdAt:now-50*60e3});
   sess('co1','t1',3,1,{name:'Ana Garcia',email:'ana.garcia@example.com',phone:'0917 888 1212'});
   sess('co2','p1',1,2,{name:'Bianca Cruz',email:'bianca.cruz@example.com',phone:'0917 555 2020',players:4});
@@ -2534,7 +2536,7 @@ function loyaltyFor(email,s){
 /* free hours the current booking uses (signed-in customer ticked "use my free hour") */
 function wFree(){const u=curUser();if(PHASE!==2||!W.free||!u||!loyaltyCfg().on||!W.slots.length)return 0;return Math.min(loyaltyFor(u.email).avail,W.slots.length);}
 /* court price after free hours */
-function courtPrice(cid,hrs,eq,free){return calcTotal(cid,hrs,eq)-court(cid).rate*free;}
+function courtPrice(cid,hrs,eq,free,players){return calcTotal(cid,hrs,eq,players)-court(cid).rate*free;}
 function seedLoyalty(s){
   s.loyalty={on:true,every:10,hours:1};s.loyaltyAdj=[];s.loyaltySent={};
   /* demo customer: 11 more played bookings at QC = 12 completed → 1 free hour, 2 of 10 toward the next */
@@ -2834,7 +2836,7 @@ function seedHistory(s){
           const eq={};if(rnd()<.4){if(c.type==='tennis'){eq.racket=Math.floor(rnd()*3);eq.tball=1;}else{eq.paddle=2+Math.floor(rnd()*3);eq.pball=1+Math.floor(rnd()*2);}Object.keys(eq).forEach(k=>{if(!eq[k])delete eq[k];});}
           const nm=names[Math.floor(rnd()*names.length)];
           const b={id:uid(),ref:'SC-'+(s.seq++),status,court:c.id,date,slots,players:c.min+Math.floor(rnd()*(c.max-c.min+1)),equip:eq,method:meths[Math.floor(rnd()*meths.length)],payRef:'REF-'+Math.floor(10000000+rnd()*89999999),proof:null,createdAt:Math.min(parseKey(date).getTime()-86400e3*(1+Math.floor(rnd()*5)),Date.now()-3600e3*(2+Math.floor(rnd()*240))),reason,refund,name:nm,phone:'0917 000 0000',email:nm.toLowerCase().replace(/[^a-z]+/g,'.')+'@example.com'};
-          b.total=calcTotal(c.id,len,eq);s.bookings.push(payState(b));h+=len;
+          b.total=calcTotal(c.id,len,eq,b.players);s.bookings.push(payState(b));h+=len;
         }else h++;
       }
     });
@@ -3233,7 +3235,7 @@ function vClassBook(){
     '<div class="form-grid">'+inp('rName','Full name',f.name,'autocomplete="name"')+inp('rNick','Nickname',f.nick,'placeholder="What should the coach call you?"')+inp('rAge','Age',f.age,'type="number" min="1" max="100" inputmode="numeric"')+inp('rEmail','Email',f.email,'type="email" autocomplete="email"')+inp('rPhone','Contact number',f.phone,'type="tel" autocomplete="tel" placeholder="0917 123 4567"')+'</div>'+
     (k.rentalFee!=null?'<fieldset style="border:0;padding:0;margin:0" class="stack"><legend style="font-weight:600;margin-bottom:6px">Rent a '+esc(it.name.toLowerCase())+'?</legend><p class="muted" style="font-size:.86rem;margin-bottom:10px">'+peso(k.rentalFee)+' for the whole class · '+(rl?rl+' left':'none left, please bring your own')+'</p><div class="seg"><label><input type="radio" name="rRent" value="yes" '+(CW.rent==='yes'?'checked':'')+(rl?'':' disabled')+'> Yes, rent one</label><label><input type="radio" name="rRent" value="no" '+(CW.rent==='no'?'checked':'')+'> No, I will bring my own</label></div><em class="err" id="erRent"></em></fieldset>':'<div class="banner">This class has no '+esc(it.name.toLowerCase())+' rentals. Please bring your own.</div>')+
     '<div class="banner" style="font-size:.88rem">No payment yet. Once an admin approves your registration, we email you the payment details and you have 24 hours to pay.</div>'+
-    '<div class="stack" style="gap:6px"><label class="check"><input type="checkbox" id="rAgree" '+(f.agree?'checked':'')+'><span>I agree to the <a href="#policy">Booking & Refund Policy</a>.</span></label><em class="err" id="erAgree"></em></div>'+
+    '<div class="stack" style="gap:6px"><label class="check"><input type="checkbox" id="rAgree" '+(f.agree?'checked':'')+'><span>I agree to the <a href="#policy">House Rules</a>.</span></label><em class="err" id="erAgree"></em></div>'+
     '<div class="row"><button class="btn btn-lime" type="submit">Submit registration</button></div></form>';
   return '<div class="book-grid"><div class="stack">'+cards+form+'</div>'+clsSummary(k)+'</div>';
 }
@@ -3248,7 +3250,7 @@ function submitClass(){
   chk('erEmail',validEmail(f.email.trim()),'Enter a valid email address.');
   chk('erPhone',validPhone(f.phone.trim()),'Enter a valid mobile number, e.g. 0917 123 4567.');
   if(k.rentalFee!=null)chk('erRent',CW.rent==='yes'||CW.rent==='no','Choose Yes or No.');
-  chk('erAgree',f.agree,'You need to agree to the policy to register.');
+  chk('erAgree',f.agree,'You need to agree to the House Rules to register.');
   if(!ok){const e=$('#classForm .err:not(:empty)');if(e)e.closest('label,fieldset,.stack').scrollIntoView({block:'center'});return;}
   if(CP.promo&&!clsPromo(k)){toast(CP.promoErr,'warn');rerenderKeep();return;}
   if(clsState(k)!=='open'){toast('Sorry, registration for this class just closed.','warn');CW.id=null;rerenderKeep();return;}
@@ -3515,9 +3517,9 @@ async function runExport(){
   const isC=EX.kind==='court',me=ADMINS.find(a=>a.id===S.admin);
   let ws;
   if(isC){
-    const head=['Reference','Status','Customer','Email','Contact number','Court','Booking date','Time','Hours','Players','Equipment','Court fee','Equipment fee','Total','Payment method','Payment reference','Submitted','Reason','Refund %','Refund amount','Edited by admin'];
-    const types=[,,,,,,'date',,,,,'peso','peso','peso',,,'ts',,,'peso'];
-    ws=exSheet(X,head,rows.map(b=>{const cf=court(b.court).rate*b.slots.length;return [b.ref,ST_LABEL[b.status]||b.status,b.name,b.email,b.phone,court(b.court).name,exDate(b.date),fmtRange(b.slots),b.slots.length,b.players,equipText(b.equip),cf,Math.max(0,b.total-cf),b.total,methodName(b.method),b.payRef,new Date(b.createdAt),b.reason||'',b.refund!=null?b.refund:'',b.refund!=null?Math.round(b.total*b.refund/100):'',b.edited?'Yes':'No'];}),types,[10,11,22,30,16,18,13,26,7,8,28,11,13,11,15,18,20,34,9,13,9]);
+    const head=['Reference','Status','Customer','Email','Contact number','Court','Booking date','Time','Hours','Players','Equipment','Court fee','Entry fee','Equipment fee','Total','Payment method','Payment reference','Submitted','Reason','Refund %','Refund amount','Edited by admin'];
+    const types=[,,,,,,'date',,,,,'peso','peso','peso','peso',,,'ts',,,'peso'];
+    ws=exSheet(X,head,rows.map(b=>{const cf=court(b.court).rate*b.slots.length,ef=ENTRY_FEE*b.players;return [b.ref,ST_LABEL[b.status]||b.status,b.name,b.email,b.phone,court(b.court).name,exDate(b.date),fmtRange(b.slots),b.slots.length,b.players,equipText(b.equip),cf,ef,Math.max(0,b.total-cf-ef),b.total,methodName(b.method),b.payRef,new Date(b.createdAt),b.reason||'',b.refund!=null?b.refund:'',b.refund!=null?Math.round(b.total*b.refund/100):'',b.edited?'Yes':'No'];}),types,[10,11,22,30,16,18,13,26,7,8,28,11,11,13,11,15,18,20,34,9,13,9]);
   }else{
     const head=['Reference','Status','Class / event','Court','Class date','Time','Full name','Nickname','Age','Email','Contact number','Rental','Class fee','Rental fee','Total','Payment method','Payment reference','Submitted','Reason','Refund %','Refund amount'];
     const types=[,,,,'date',,,,,,,,'peso','peso','peso',,,'ts',,,'peso'];
@@ -3605,7 +3607,7 @@ document.addEventListener('click',e=>{
     case 'lb':openLB(Number(t.dataset.i));break;
     case 'lb-step':if(LB)openLB(LB.i+Number(t.dataset.d));break;
     case 'step':W.step=Number(t.dataset.n);rerenderTabs();break;
-    case 'pick-court':if(W.court!==id){W.court=id;W.date=null;W.slots=[];W.equip={};W.claimId=null;W.pStart=null;W.adding=false;}W.step=2;rerenderTabs();break;
+    case 'pick-court':if(W.court!==id){W.court=id;W.players=null;W.date=null;W.slots=[];W.equip={};W.claimId=null;W.pStart=null;W.adding=false;}W.step=2;rerenderTabs();break;
     case 'pick-date':if(W.date!==t.dataset.k){W.date=t.dataset.k;W.slots=[];W.claimId=null;W.pStart=null;W.adding=false;}W.step=3;rerenderTabs();break;
     case 'cal-m':{const d=parseKey(W.month+'-01');d.setMonth(d.getMonth()+Number(t.dataset.d));W.month=dkey(d).slice(0,7);rerenderKeep();break;}
     case 'pick-start':{W.pStart=Number(t.dataset.h);rerenderKeep();const f=$('#slotGrid .endpick[data-act]');if(f)f.focus();break;}
@@ -3688,6 +3690,7 @@ document.addEventListener('click',e=>{
 });
 function selectText(el){try{const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);}catch(e){}}
 
+document.addEventListener('input',e=>{if(e.target.id==='dPlayers'){W.players=e.target.value;$('#summary').outerHTML=summary();tick();}});
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='branchSel'){switchBranch(t.value);return;}
@@ -3772,12 +3775,12 @@ function submitDetails(){
   const eq={};if(rentEl.value==='yes')Object.keys(W.equip).forEach(k=>{if(W.equip[k]>0&&eqItem(k).type===c.type)eq[k]=W.equip[k];});
   const claim=W.claimId&&S.waitlist.find(w=>w.id===W.claimId);
   S.customer={name,phone,email};
-  S.cart.push({id:uid(),court:c.id,date:W.date,slots:W.slots.slice(),players:pl,equip:eq,loyaltyHours:wFree()||null,loyaltyEmail:wFree()?curUser().email:null,coach:wco?wco.id:null,coachRate:wco?wco.rate:null,subtotal:courtPrice(c.id,W.slots.length,eq,wFree())+(wco?wco.rate*W.slots.length:0),expires:claim?claim.claimExpires:Date.now()+HOLD_MS,claimId:W.claimId||null,name,phone,email});
+  S.cart.push({id:uid(),court:c.id,date:W.date,slots:W.slots.slice(),players:pl,equip:eq,loyaltyHours:wFree()||null,loyaltyEmail:wFree()?curUser().email:null,coach:wco?wco.id:null,coachRate:wco?wco.rate:null,subtotal:courtPrice(c.id,W.slots.length,eq,wFree(),pl)+(wco?wco.rate*W.slots.length:0),expires:claim?claim.claimExpires:Date.now()+HOLD_MS,claimId:W.claimId||null,name,phone,email});
   W={step:1,court:null,date:null,slots:[],claimId:null,rent:null,equip:{},coach:null};
   save();updateBadges();toast('Added to cart. Held for '+(claim?'your claim window':'15 minutes')+'.');go('cart');
 }
 function submitPay(){
-  const ag=$('#agree').checked;setErr('eAgree',ag?'':'You need to agree to the policy to book.');if(!ag)return;
+  const ag=$('#agree').checked;setErr('eAgree',ag?'':'You need to agree to the House Rules to book.');if(!ag)return;
   const cu=S.customer||S.cart[0];const created=[];const u=curUser();
   const had=P.promo,pr=promoFor(P,'court',S.cart.reduce((a,c)=>a+c.subtotal,0),cartEmail());
   if(had&&!pr){/* the code stopped being valid since it was applied */rerenderKeep();toast(P.promoErr,'warn');return;}

@@ -1,6 +1,6 @@
 # SmashCorner — Website & Booking System Spec
 
-> Status: **Draft v7.51** · Last updated: 2026-12-31
+> Status: **Draft v7.55** · Last updated: 2026-12-31
 > Purpose: Agree on scope, page structure, and booking/admin flows before any code is written.
 
 ---
@@ -171,7 +171,7 @@ Laid out from the client's sample, centred:
 ## 5. SEO
 
 - Unique `<title>` and meta description per page
-- Open Graph + Twitter card tags (shareable previews)
+- Open Graph + Twitter card tags (shareable previews). **Link preview image (v7.52):** a 1200 × 630 screenshot of the home page hero (`src/app/opengraph-image.png`), used for every page; retake it if the hero design changes
 - `sitemap.xml` and `robots.txt` (admin + cart routes excluded / `noindex`)
 - Structured data (JSON-LD): `SportsActivityLocation` / `LocalBusiness`, `FAQPage`
 - Semantic HTML, one `<h1>` per page, alt text on all images
@@ -244,7 +244,7 @@ Section title: **"Choose time slot"**. Customers pick straight from the grid of 
 ### Pay
 - Customer picks a payment method (BDO, BPI, GCash, Maya; see §16) and sees its account details + QR code
 - Customer uploads **proof of payment** (image/PDF) and enters the payment reference number
-- Customer must tick "I agree to the Booking Policy" (§17) before submitting
+- Customer must tick "I agree to the House Rules" (§17) before submitting
 - On submit: booking status → **Pending**; slot stays blocked until admin decides
 - Confirmation page shows a booking reference number and a **Back to home** button (v4.13)
 
@@ -267,7 +267,7 @@ The Book page has two tabs at the top: **Court booking** (the flow above) and **
   - Payment method (the same admin-managed list as the Pay page, §16, with details, QR and "Copy details")
   - Payment reference number
   - Upload proof of payment (JPG, PNG or PDF, max 5 MB)
-  - Agree to the Booking & Refund Policy
+  - Agree to the House Rules
 - **No cart and no 15-minute hold.** Classes are paid and submitted in one step. A summary beside the form shows class fee + rental = total.
 - **On submit:** registration status is **Pending** and gets a reference like **CL-2001**. The participant gets a "received" email, and all 5 admins get a "new class registration" email. An admin then approves or rejects it (see §7).
 - **Checks:** every field is required. Age must be a whole number from 1 to 100. Registration is refused if the deadline has passed or the class filled up while the form was open. The same name + email can't register twice for the same class.
@@ -383,7 +383,7 @@ An **Export to Excel** button sits at the top right of the **Court Bookings** an
 
 **The file** is a real Excel workbook (`.xlsx`), named after the filters (e.g. `smashcorner_court-bookings_2026-10-01_to_2026-10-31.xlsx`):
 - **Sheet 1, one row per record.** Header filters are on. Dates are real Excel dates formatted mm/dd/yyyy, and money is formatted in ₱.
-  - **Court bookings:** reference, status, customer, email, contact number, court, booking date, time, hours, players, equipment, court fee, equipment fee, total, payment method, payment reference, submitted, reason, refund %, refund amount, edited by admin.
+  - **Court bookings:** reference, status, customer, email, contact number, court, booking date, time, hours, players, equipment, court fee, entry fee, equipment fee, total, payment method, payment reference, submitted, reason, refund %, refund amount, edited by admin.
   - **Classes & events:** reference, status, class/event, court, class date, time, full name, nickname, age, email, contact number, rental, class fee, rental fee, total, payment method, payment reference, submitted, reason, refund %, refund amount.
 - **Summary sheet:** when and by which admin it was exported, the filters used, and the count, total and refunded amount for each status.
 - Every export is recorded in the Activity Log (what was exported, filters and number of records).
@@ -395,10 +395,10 @@ Confirmed customer records are recorded to the **Smash Corner Records** Google S
 - **Edited** (admin reschedules or changes a confirmed booking): its row is rewritten in place.
 - **Cancelled** (by an admin, by a court closure, or because the class was cancelled): its row is removed. Any notes on that row go with it.
 
-- **Tabs:** `Court Bookings` and `Class Registrations`, using the same columns as Export to Excel (A to U). Row 1 is the header.
+- **Tabs:** `Court Bookings` and `Class Registrations`, using the same columns as Export to Excel (court bookings A to V, classes A to U). Row 1 is the header.
 - **What is recorded:** approved records only. Rows are found by reference number (column A), so recording the same record again updates its row instead of adding a duplicate.
-- **One-way:** the website is the official record. Corrections are made in the Admin Console; a manual change in columns A to U is overwritten the next time that record is recorded.
-- **Staff notes:** columns V onward are never written, and rows may be sorted freely. Rows whose column A isn't a booking or registration reference (`SC-…` / `CL-…`) are left alone.
+- **One-way:** the website is the official record. Corrections are made in the Admin Console; a manual change in those columns is overwritten the next time that record is recorded.
+- **Staff notes:** columns to the right of the record columns are never written (from W on Court Bookings, V on Class Registrations). A sheet from before v7.53 gets its Entry fee column inserted automatically, which moves the notes one column right, and rows may be sorted freely. Rows whose column A isn't a booking or registration reference (`SC-…` / `CL-…`) are left alone.
 - **Failures:** a Google problem never fails the admin's action: the booking is already saved and the customer already emailed. The error is logged (website logs and Edge Function logs) with the reference numbers affected. There is no automatic retry, so a missed row is fixed by recording that record again or adding it by hand.
 - **Setup:** a Google service account, shared on the spreadsheet as an Editor. Its JSON key (`SERVICE_ACCOUNT_KEY`), `GOOGLE_SHEETS_ID` and `SHEETS_SECRET` are **Supabase Edge Function secrets**; the website only holds the same `SHEETS_SECRET`, and the function only answers calls carrying it. Recording is off when `SHEETS_SECRET` isn't set on the website.
 - **Same columns as Export to Excel:** both use one shared definition of the record columns, so the sheet and the Excel file can't drift apart. Access to the sheet stays Restricted because it holds customer personal data.
@@ -758,9 +758,15 @@ Small sets of buttons that already fit, like the Book page's Court booking / Cla
 ### Court Rates (per hour)
 | Court | Rate |
 |---|---|
-| Tennis Court 1 | ₱500 / hour |
-| Pickleball Court 1 | ₱350 / hour |
-| Pickleball Court 2 | ₱350 / hour |
+| Tennis Court 1 | ₱1,100 / hour |
+| Pickleball Court 1 | ₱700 / hour |
+| Pickleball Court 2 | ₱700 / hour |
+
+### Entry Fee (v7.53)
+- **₱100 for each player, once per court booking**, however many hours it is. Two bookings in one cart each have their own entry fees. Classes and events have no entry fee.
+- It has its own line in the booking summary (₱100 × players) and updates as the number of players changes. **Number of players starts blank (v7.54)** in step 4, so the customer enters it; until then the line reads "Entry fee: ₱100 per player" with no amount, and Add to cart asks for the number. A waitlist claim keeps the number given when applying. It is also shown on the court cards, in the cart, on the admin booking card and in the booking emails, and has its own column in the Excel export, monthly report and Google Sheet.
+- Editing a confirmed booking recalculates it from the new number of players. Free-hour loyalty rewards take off the court fee only; promo codes and % / fixed rewards apply to the whole total.
+- **Build:** `ENTRY_FEE` in `supabase/functions/_shared/site.ts`; the amount charged is saved as `entry_fee` on the hold and booking. Migration `0012_entry_fee.sql` adds it and sets the court rates; run it before deploying the website. Bookings made before it keep their price unless edited.
 
 ### Equipment Rental (per item, per hour or per session; starting set, admin-editable v6.05)
 | Item | Rate | Available for |
@@ -770,8 +776,8 @@ Small sets of buttons that already fit, like the Book page's Court booking / Cla
 | Tennis Balls (can of 3) | ₱80 / item / hour | Tennis |
 | Pickleball Ball | ₱30 / item / hour | Pickleball |
 
-**Price example:** Pickleball Court 1, 2 hours, 4 paddles, 2 balls
-= (₱350 × 2) + (₱100 × 4 × 2) + (₱30 × 2 × 2) = ₱700 + ₱800 + ₱120 = **₱1,620**
+**Price example:** Pickleball Court 1, 2 hours, 4 players, 4 paddles, 2 balls
+= (₱700 × 2) + (₱100 × 4 players) + (₱100 × 4 × 2) + (₱30 × 2 × 2) = ₱1,400 + ₱400 + ₱800 + ₱120 = **₱2,720**
 
 If an item is set to **per session** (v6.05), its price is charged once per booking: e.g. a ₱50 per-session item × 2 on a 3-hour booking = ₱100.
 
@@ -803,9 +809,100 @@ If an item is set to **per session** (v6.05), its price is charged once per book
 
 ---
 
-## 17. Booking & Refund Policy (Dummy)
+## 17. House Rules + Booking & Refund Rules
 
-> Placeholder wording. Final policy to be supplied by the client. Shown on the Book/Pay page (must be accepted), in the FAQ, and linked from the footer.
+### House Rules (the `/policy` page, v7.55)
+> Supplied by the client; replaces the draft booking & refund policy on the page. Must be accepted at checkout and class registration; linked from the footer, Contact and Terms. The document's signature fields are left out, so section 12 drops "By signing below," and says a parent or guardian must also "agree". The rules sit on one black card so they read clearly over the background photo.
+
+**1.0 General Rules**
+- Reserve courts in advance. Walk-In play is allowed only on unreserved courts.
+- Play ends promptly at the scheduled time so the next group can start on time.
+- Be courteous, respect other players, and use polite language at all times.
+- Smoking, vaping, alcohol, and illegal substances are not permitted on or near the courts.
+- Pets are not allowed in the court area, except service animals.
+
+**2.0 Court Reservations and Time Limits**
+- A court play is limited to 1 hour.
+- Players must check in before using a reserved court.
+- Repeated no-shows may result in loss of booking privileges.
+- Court time must not be sold or sublet. Lessons and clinics require prior approval from management.
+
+**3.0 Attire and Equipment**
+- Wear non-marking tennis or court shoes. Running shoes with heavy treads, cleats, and street shoes are not allowed.
+- Appropriate sports attire is required. Shirts must be worn at all times.
+- Use only tennis balls on tennis courts and pickleballs on pickleball courts.
+- Keep bags, bottles, and equipment off the playing surface and behind the baseline or fence.
+- Only water or sports drinks are allowed on court. Glass containers are prohibited.
+
+**4.0 Tennis Court Rules**
+- Allow play to finish before crossing behind or between courts. Wait until the point ends.
+- Return stray balls promptly and politely. Call "ball on court" to stop play if needed.
+- Make line calls honestly: if the ball is in doubt, it is good for your opponent.
+- Keep noise to a reasonable level during points.
+- Do not hit tennis balls against fences, walls, or nets.
+- Do not drag or lean on nets. Report damage to staff.
+
+**5.0 Pickleball Court Rules**
+- Use only approved pickleball paddles and outdoor or indoor balls suited to the surface.
+- Call the score before each serve and stay out of the non-volley zone unless the ball has bounced.
+- Keep play and conversations at a considerate volume, especially during peak hours.
+- Do not set up or move portable nets without permission.
+
+**6.0 Safety**
+- Warm up and stay hydrated. Stop play if you feel unwell.
+- Stop play when the surface is wet or slippery.
+- Report injuries, hazards, or damaged equipment to staff immediately.
+- Keep walkways, gates, and emergency exits clear.
+- Children under 12 who will play must be supervised by an adult at all times. Children who are not playing should stay out of the courts.
+
+**7.0 Care of Facilities**
+- Put trash and used balls in the proper bins.
+- Close gates after entering or leaving.
+- Turn off lights if you are the last to leave, when applicable.
+- Players are responsible for any damage they cause.
+
+**8.0 Equipment Rentals**
+- Rackets, paddles, and balls are available for rent at the front desk, subject to availability.
+- Renters must present a valid ID, which will be held until the equipment is returned.
+- Rental fees are payable before use. Rates are posted at the website and front desk.
+- Equipment must be returned immediately after play, in the same condition it was issued.
+- Renters are responsible for lost, damaged, or broken equipment and will be charged the replacement or repair cost.
+- Rented equipment may be used only on the courts and may not be taken out of the facility.
+
+**9.0 Private Events, Tournaments and Other Celebrations**
+- Courts may be reserved for private events, tournaments, and celebrations only with prior written approval from management.
+- Requests must be submitted at least 7 days before the event, stating the date, time, number of guests, and the courts needed.
+- An event deposit and applicable fees must be paid to confirm the booking. Rates are available from management.
+- The organizer is responsible for the conduct of all participants and guests and must ensure that these House Rules are followed.
+- Decorations, banners, sound systems, and food and beverage setups require advance approval and must not damage the courts, nets, or fences.
+- Events must end at the approved time. The organizer must leave the area clean and clear of trash and decorations.
+- Management may cancel, reschedule, or limit an event in the event of bad weather or unsafe conditions, or if these rules are violated.
+
+**10.0 Liability**
+- All players, guests, and spectators use the courts and facilities at their own risk.
+- Tennis and pickleball involve a risk of injury. By playing, participants accept this risk and confirm that they are physically fit to play.
+- The facility, its management, and its staff are not liable for any injury, accident, illness, or death arising from the use of the courts, except where required by law.
+- The facility is not responsible for lost, stolen, or damaged personal belongings. Please keep valuables with you.
+- Players are liable for any damage to property or injury to others caused by their negligence or misconduct.
+- Parents or guardians are responsible for their children and for any liability arising from their actions.
+- Organizers of private events and tournaments are responsible for the safety and conduct of their participants and guests.
+
+**11.0 Enforcement**
+Staff may ask any player who breaks these rules to leave the court. Repeated or serious violations may lead to a warning, suspension of court privileges, or removal of membership.
+Please direct questions or concerns to the facility staff. Management reserves the right to modify, reschedule or cancel reservations in the event of bad weather, calamity or any conditions deemed unsafe to play.
+
+**12.0 Player Waiver and Acknowledgment**
+I confirm that I have read, understood, and agree to follow the House Rules of Smash Corner QC. I further acknowledge and agree that:
+- I am physically fit to play tennis or pickleball and voluntarily participate at my own risk.
+- I understand that these sports carry a risk of injury, and I accept full responsibility for any injury, loss, or damage that I may suffer while using the facility, except where the law provides otherwise.
+- I release the facility, its management, and its staff from liability arising from my use of the courts, equipment, and premises.
+- I will be responsible for any damage or injury caused by my negligence or misconduct, including that of any minor under my care.
+- I understand that violation of the House Rules may result in a warning, suspension of court privileges, or removal from the premises.
+
+For players under 18 years old, a parent or legal guardian must also agree.
+
+### Booking & refund rules (still followed by the system)
+> No longer on the policy page (v7.55). The refund percentages are in the FAQ.
 
 **Bookings**
 1. A booking is only confirmed once an admin approves it. You will receive a confirmation email.
@@ -822,12 +919,6 @@ If an item is set to **per session** (v6.05), its price is charged once per book
    - **Less than 24 hours** or no-show: no refund
 8. If Smash Corner cancels (maintenance, weather, emergencies), you get a full refund or a free reschedule.
 9. Rejected bookings are refunded in full within 3–5 business days, to the original payment method.
-
-**On the Court**
-10. Please arrive 10 minutes early. Late arrival does not extend your booked time.
-11. Proper court shoes are required (non-marking soles).
-12. Rented equipment must be returned at the end of the booking; damaged or lost items will be charged.
-13. Maximum players per court as stated on the booking form.
 
 ---
 
@@ -912,7 +1003,7 @@ A **Reports** tab in the Admin Console, **visible to super-admins only** (§7 Ac
 **Definitions**
 - Bookings count toward the period by **play date** (not the date they were submitted).
 - **Available court-hours** = number of courts × 15 open hours (7 AM–10 PM) × days, **minus hours closed in Closures** (see §7).
-- Revenue includes court fees **and** equipment rental.
+- Revenue includes court fees, entry fees **and** equipment rental.
 
 ### Charts
 - **Net revenue by day:** column chart, with a tooltip per day showing net, total, refunds, bookings and court-hours. Date labels stay small text however wide the chart is, and the first and last labels are kept inside the chart edges. When the chart scrolls into view, all bars grow up from the baseline together (GSAP `barChartGrow`, 2 s, no stagger, `power2.inOut` easing: starts slow, speeds up, then settles); with reduced motion they appear at full height straight away. **Click a bar** (or focus it and press Enter) to open that day's details under the chart: net revenue, total revenue, refunds, bookings, court-hours used and utilization, then every booking that day (ref linking to the booking, court, time, customer, total, status). The chosen bar is highlighted; click it again, press Esc or × to close. **Click animation (GSAP):** the clicked bar springs (a quick squash and bounce from its base); the panel slides open while the figure cards and booking rows fade up one after another, and slides shut when closed. Picking another day while the panel is open only replays the fade-up. Reduced motion turns these off
@@ -986,7 +1077,7 @@ Phase 1 is the launch site described in §1 to §20. Phase 2 adds the four featu
 
 ### 21.2 Coach Booking
 - The Book page gets a third tab, **Coach session**, next to Court booking and Class / event. It behaves like the other tabs (§6: content-only switch, data loaded on first click). The page heading becomes "Book a court, class or coach".
-- A coach session books **a coach and a court together** for the same hours. Price = court fee + coach fee per hour; it is paid, approved, rejected and emailed like any court booking.
+- A coach session books **a coach and a court together** for the same hours. Price = court fee + coach fee per hour + entry fee per player; it is paid, approved, rejected and emailed like any court booking.
 - **Flow:** choose a coach → court (only courts for the coach's sport) → date → time → details → payment. Only hours inside the coach's weekly hours, outside their time off, and not already booked (by another session or in the cart) can be picked.
 - **Choose a coach** cards show name, sport(s), short bio, coach fee per hour and weekly hours. No coach photos (v4.91). When no coach is taking bookings: "No coaches are taking bookings yet" with an **Ask us about coaching** link to Contact.
 - **Admin → Management → Coaching** (super-admins): add, edit and deactivate coaches. Each coach has a name, coach fee per hour, short bio, sport(s) (Tennis, Pickleball), weekly hours per weekday, and time off (date range + reason). The list shows each coach's fee, weekly hours, upcoming time off and number of upcoming sessions.
@@ -999,7 +1090,7 @@ Phase 1 is the launch site described in §1 to §20. Phase 2 adds the four featu
 - **Admin list** columns: Reward, Gives, Earned ("Every 10 completed bookings" / "After 10 completed bookings"), Uses (counted uses, opens a list of every use: when, booking references linking to the booking, customer linking to their Customer Accounts page, discount, and whether it still counts), Status (**Active / Paused**) and Actions (**Edit**, **Pause / Resume**, **Delete**). Pausing hides the reward from customers (earned ones can't be used while paused). Deleting keeps past uses; bookings that used it keep their discount. Changing the bookings needed recalculates who has earned it. Every change is in the Activity Log.
 - **Who earns:** only customers **signed in to an account**. Only **completed court bookings** count: made while signed in (linked to the account), **approved**, and the booked time has ended. Guest bookings (even with the same email), pending, rejected, cancelled and unpaid bookings, and class / event registrations don't count. Each court booking (reference) counts once, so a checkout with two courts counts as two.
 - **Using a reward (court bookings only):** on the Send your booking request page, below the promo code, a signed-in customer with earned rewards sees **Use a loyalty reward** with "Don't use a reward" and each reward ready to use (with "N available" when earned more than once). Choosing one shows a "Loyalty reward −₱X" line above the total. **One reward per checkout**; it can be combined with a promo code (the promo code's discount comes first, the reward applies to what is left). Signed-in customers with nothing earned yet see their progress ("4 completed bookings. 6 more to earn 1 free court hour."); guests see "Loyalty rewards: completed bookings earn free hours and discounts. **Sign in** to collect them." while any reward is active.
-- **Discount:** free hours make the first hours of the checkout free (court fee only; equipment is still charged; if the cart has fewer hours, only those are used); % and fixed rewards work like promo codes over the whole checkout; free equipment rental takes off the equipment fees (not offered when nothing is rented). It never exceeds what is left to pay, is spread over the bookings and taken off each booking's total, so approval, the payment amount, refunds, emails, reports and exports use the discounted price. ₱0 means no payment step. The reward is checked again when the request is sent; if it no longer applies, nothing is sent and the reason is shown under the reward list. Editing a confirmed booking keeps its reward discount (never more than its new price). Admins see the reward and the ₱ taken off on the booking card.
+- **Discount:** free hours make the first hours of the checkout free (court fee only; entry fees and equipment are still charged; if the cart has fewer hours, only those are used); % and fixed rewards work like promo codes over the whole checkout; free equipment rental takes off the equipment fees (not offered when nothing is rented). It never exceeds what is left to pay, is spread over the bookings and taken off each booking's total, so approval, the payment amount, refunds, emails, reports and exports use the discounted price. ₱0 means no payment step. The reward is checked again when the request is sent; if it no longer applies, nothing is sent and the reason is shown under the reward list. Editing a confirmed booking keeps its reward discount (never more than its new price). Admins see the reward and the ₱ taken off on the booking card.
 - **Giving it back:** a use counts from when the request is sent (the customer's row is locked, so the same reward can't be used twice at once) and is **given back automatically** once every booking it took money off is **rejected, unpaid or cancelled**.
 - **My account → Loyalty rewards** (above the booking lists, when any reward is active): completed court bookings, a "Ready to use" banner, and a table of each reward (earned after / every N, available, progress).
 - Not built from the earlier draft: the "You earned a free court hour!" email and manual hour adjustments per customer.
@@ -1344,3 +1435,7 @@ Phase 1 is the launch site described in §1 to §20. Phase 2 adds the four featu
 | v7.49 | My account entrance animation: the account card drops in from the top; each section name (Loyalty rewards, Upcoming bookings, …) slides in from the left and its contents, including the Book a court button, slide in from the right, section by section (off with reduced motion). Also fixes v7.48's account-icon click animation, which the site-wide "no CSS animations" rule was blocking: it now runs through GSAP (Web Animations in the mockup). §21.1 updated |
 | v7.50 | Three fixes. **Home search bar, phones:** the date calendar now opens below the date (as wide as the bar, page scrolls to show it) instead of upward over the lead line and sport toggle, which made the bar look cut short. **Page switches:** Home, Courts and Programs & Events now show their text and play their entrance at once and stream in the court cards / programs / events after it, with a shimmer skeleton (was about 1 s of empty screen while the database answered; page appears in ~50 ms instead of 0.4–1.3 s). **Book page:** every step (court/date picks, Continue, progress-bar jumps, a slot being taken), switching tabs, choosing a class, and submitting or starting another class registration now scroll the page so the Court booking / Class / event tabs sit just under the header (v7.12 behaviour, specced but not built until now). Build only: the mockup's search bar has no pop-up calendar, it loads no data, and it already scrolls the Book tabs into view. §3, §4, §6 updated |
 | v7.51 | New shortcut address for admins: **admin.smashcorner-qc.com** opens the admin console at smashcorner-qc.com/admin. Redirect only, sign-in unchanged. §7 updated |
+| v7.52 | Links shared in chats and social media now show a preview image: a screenshot of the home page hero. Same image for every page. §5 updated |
+| v7.53 | New prices: tennis ₱1,100 / hour, pickleball ₱700 / hour, plus a new ₱100 entry fee for each player, once per court booking. Shown in the booking summary, court cards, cart, emails, admin and exports; new FAQ entry. Same change in the mockup. §7, §15, §19, §21 updated |
+| v7.54 | Book step 4: Number of players starts blank instead of filled with the minimum; the customer enters it, and the entry fee joins the total once they do. Same change in the mockup. §15 updated |
+| v7.55 | Policy page now shows the client's Tennis and Pickleball Court House Rules (without signature fields) instead of the draft booking & refund policy, on a black card. Links and the checkout / class registration tick boxes say House Rules; the refund percentages moved to the FAQ. Same change in the mockup. §6, §17 updated |

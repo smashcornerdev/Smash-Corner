@@ -9,7 +9,7 @@ export async function bookingViews(l: Booking[]): Promise<BookingView[]> {
   const [courts, items] = await Promise.all([getCourts(), getAllEquipment()]);
   return l.map((b) => ({
     id: b.id, ref: b.ref, court: courts.find((c) => c.id === b.court_id)?.name ?? b.court_id, date: b.date, hours: b.hours,
-    players: b.players, equipment: equipmentText(b.equipment, items), total: b.total,
+    players: b.players, entryFee: b.entry_fee, equipment: equipmentText(b.equipment, items), total: b.total,
   }));
 }
 export async function regView(r: ClassReg, k: ClassRow): Promise<RegView> {

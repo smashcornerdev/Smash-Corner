@@ -10,7 +10,7 @@ import type { PaymentMethod } from "../types";
    The every-minute job's emails (request / registration expired, 24-hour reminders, waitlist slot free from the job) are sent
    by the tick Edge Function with the same wording: supabase/functions/tick/jobs.ts. */
 
-export type BookingView = { id: string; ref: string; court: string; date: string; hours: number[]; players: number; equipment: string; total: number };
+export type BookingView = { id: string; ref: string; court: string; date: string; hours: number[]; players: number; entryFee: number; equipment: string; total: number };
 export type RegView = { id: string; ref: string; title: string; court: string; date: string; start: number; end: number; name: string; nickname: string; age: number; rental: string; total: number };
 type Person = { name: string; email: string; nickname?: string };
 
@@ -21,7 +21,7 @@ const sum = (l: { total: number }[]) => l.reduce((a, b) => a + b.total, 0);
 
 const bookingRows = (b: BookingView): MailRow[] => [
   ["Reference", <b key="r">{b.ref}</b>], ["Court", b.court], ["Date", fmtDateLong(b.date)], ["Time", fmtRange(b.hours)],
-  ["Players", String(b.players)], ["Equipment", b.equipment], ["Total", <b key="t">{peso(b.total)}</b>],
+  ["Players", String(b.players)], ...(b.entryFee ? [["Entry fee", peso(b.entryFee)] as MailRow] : []), ["Equipment", b.equipment], ["Total", <b key="t">{peso(b.total)}</b>],
 ];
 const regRows = (r: RegView): MailRow[] => [
   ["Reference", <b key="r">{r.ref}</b>], ["Class", r.title], ["Court", r.court], ["Date", fmtDateLong(r.date)],

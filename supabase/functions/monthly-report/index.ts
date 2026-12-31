@@ -96,7 +96,7 @@ function workbook(month: string, courts: Court[], items: RecordItem[], bookings:
     ["Records", "Count", "Total", "Refunded"], ["Court bookings", bookings.length, sum(bookings), 0], ["Class registrations", regs.length, sum(regs), 0],
   ]);
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, sheet(COURT_HEAD, court, [11, 12, 13, 19], 6), "Court bookings");
+  XLSX.utils.book_append_sheet(wb, sheet(COURT_HEAD, court, [11, 12, 13, 14, 20], 6), "Court bookings");
   XLSX.utils.book_append_sheet(wb, sheet(CLASS_HEAD, klass, [12, 13, 14, 20], 4), "Class registrations");
   XLSX.utils.book_append_sheet(wb, summary, "Summary");
   return new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer);

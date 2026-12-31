@@ -14,7 +14,7 @@ import { peso } from "@/lib/format";
 import { addDaysKey, dayDiff, fmtDate, fmtDateLong, fmtH, fmtRange, tidyRange, todayKey } from "@/lib/time";
 import type { Court } from "@/lib/types";
 
-/* Reports (super-admins, spec §19). Bookings count by play date; revenue includes court fees and equipment. */
+/* Reports (super-admins, spec §19). Bookings count by play date; revenue includes court fees, entry fees and equipment. */
 const RANGES: Record<string, string> = { l7: "Last 7 days", l30: "Last 30 days", mtd: "Month to date", n14: "Next 14 days" };
 const MAX_CUSTOM_DAYS = 366; // the chart draws one bar per day
 function rangeOf(k: string): [string, string] {

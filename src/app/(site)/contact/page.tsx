@@ -39,7 +39,7 @@ export default function ContactPage() {
       <section className="sec wrap" id="faq-sec" style={{ paddingTop: 8 }}>
         <SecHead eyebrow="FAQ" title="Questions, answered" />
         <FaqList items={FAQ} />
-        <p style={{ marginTop: 20 }}><Link href="/policy">Read the full Booking Policy <Arrow /></Link></p>
+        <p style={{ marginTop: 20 }}><Link href="/policy">Read the House Rules <Arrow /></Link></p>
       </section>
     </>
   );

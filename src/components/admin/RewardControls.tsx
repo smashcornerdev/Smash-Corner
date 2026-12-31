@@ -40,7 +40,7 @@ function RewardForm({ r, uses }: { r?: Reward; uses?: number }) {
         {v ? (
           <div className="form-grid">
             <label className="f"><span>{v.label}</span><input key={kind} className="inp" name="value" type="number" min={1} max={v.max} step={1} defaultValue={r?.kind === kind ? r.value ?? "" : ""} required inputMode="numeric" placeholder={v.ph} />
-              {kind === "hours" ? <small className="muted">The first hours of the booking are free (court fee only; equipment is still charged).</small> : null}</label>
+              {kind === "hours" ? <small className="muted">The first hours of the booking are free (court fee only; entry fees and equipment are still charged).</small> : null}</label>
             {kind === "percent" ? (
               <label className="f"><span>Maximum discount (₱)</span><input className="inp" name="max_discount" type="number" min={1} step={1} defaultValue={r?.max_discount ?? ""} placeholder="No cap" inputMode="numeric" /><small className="muted">Blank = no cap.</small></label>
             ) : null}

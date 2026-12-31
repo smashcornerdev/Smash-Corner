@@ -1517,3 +1517,7 @@ html.splash-on,html.splash-on body{overflow:hidden}
 .cphotos-nav>span{display:grid;place-items:center} /* the chevron's wrapper, nudged by the click animation (v7.11) */
 .cphotos .ph-tag{bottom:auto;top:10px}
 @media (prefers-reduced-motion:reduce){.cphotos-dots span{transition:none}}
+
+/* House Rules (spec §17, v7.55): the rules sit on a black card so they read clearly over the background photo */
+.rules-card{background:#000;border:1px solid rgb(255 255 255 / .16);border-radius:18px;padding:clamp(20px,4vw,36px)}
+.rules-card>div:first-child>h3,.rules-card>h3:first-child{margin-top:0!important}

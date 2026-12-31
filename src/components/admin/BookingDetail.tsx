@@ -56,7 +56,7 @@ export default async function BookingDetail({ b, back, card, head, known }: { b:
             <dt>Customer</dt><dd>{b.name}</dd><dt>Number</dt><dd>{b.phone}</dd><dt>Email</dt><dd>{b.email}</dd>
             {l.length === 1 ? (
               <><dt>Court</dt><dd>{cname(b.court_id)}</dd><dt>Date</dt><dd>{fmtDateLong(b.date)}</dd><dt>Time</dt><dd>{fmtRange(b.hours)}</dd>
-                <dt>Players</dt><dd>{b.players}</dd><dt>Equipment</dt><dd>{equipmentText(b.equipment, items)}</dd></>
+                <dt>Players</dt><dd>{b.players}</dd>{b.entry_fee ? <><dt>Entry fee</dt><dd>{peso(b.entry_fee)}</dd></> : null}<dt>Equipment</dt><dd>{equipmentText(b.equipment, items)}</dd></>
             ) : null}
             {o.promo_code ? <><dt>Promo code</dt><dd><b className="promo-code">{o.promo_code}</b> · −{peso(l.reduce((a, x) => a + (x.discount ?? 0), 0))}</dd></> : null}
             {o.reward_id ? <><dt>Loyalty reward</dt><dd>{o.reward_label} · −{peso(l.reduce((a, x) => a + (x.reward_discount ?? 0), 0))}</dd></> : null}

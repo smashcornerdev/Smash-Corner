@@ -14,7 +14,7 @@ import type { ReportClosure } from "../_shared/report.ts";
 export type Db = { from(table: string): any };
 export type TickConfig = { db: Db; siteUrl: string; linkSecret: string; mail: MailConfig };
 
-type Booking = { id: string; ref: string; order_id: string; court_id: string; date: string; hours: number[]; players: number; equipment: Record<string, number>; total: number; name: string; email: string };
+type Booking = { id: string; ref: string; order_id: string; court_id: string; date: string; hours: number[]; players: number; entry_fee: number; equipment: Record<string, number>; total: number; name: string; email: string };
 type Order = { id: string; name: string; email: string };
 type Reg = { id: string; ref: string; class_id: string; name: string; nickname: string; age: number; email: string; rent: boolean; total: number };
 type Klass = SlotClass & { id: string; title: string };
@@ -55,7 +55,7 @@ export function tick(cfg: TickConfig) {
   const bookingRows = async (b: Booking): Promise<MailRow[]> => {
     const { items } = await getCatalog();
     return [["Reference", bold(b.ref)], ["Court", esc(await courtName(b.court_id))], ["Date", esc(fmtDateLong(b.date))], ["Time", esc(fmtRange(b.hours))],
-      ["Players", esc(b.players)], ["Equipment", esc(equipmentText(b.equipment, items))], ["Total", bold(peso(b.total))]];
+      ["Players", esc(b.players)], ...(b.entry_fee ? [["Entry fee", esc(peso(b.entry_fee))] as MailRow] : []), ["Equipment", esc(equipmentText(b.equipment, items))], ["Total", bold(peso(b.total))]];
   };
   const regRows = async (r: Reg, k: Klass): Promise<MailRow[]> => {
     const { courts, items } = await getCatalog();

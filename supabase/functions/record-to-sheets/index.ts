@@ -74,7 +74,27 @@ async function record(body: Body) {
   const rowOf = new Map<string, number[]>(); // reference → 0-based sheet rows holding it
   colA.forEach((r, i) => { const ref = String(r?.[0] ?? "").trim(); if (i > 0 && tab.ref.test(ref)) rowOf.set(ref, [...(rowOf.get(ref) ?? []), i]); });
 
-  // 1) header, and rows already on the sheet: overwrite in place (columns A to U only; staff notes from V onward stay)
+  const gidOf = async () => {
+    const meta = await call("?fields=sheets.properties(title,sheetId)");
+    const gid = meta.sheets?.find((s: { properties: { title: string } }) => s.properties.title === tab.title)?.properties.sheetId;
+    if (gid == null) throw new Error(`Google Sheet has no tab named "${tab.title}"`);
+    return gid;
+  };
+
+  // 0) a sheet from before the entry fee (v7.53): insert its column, so older rows and staff notes stay lined up
+  const at = (tab.head as readonly string[]).indexOf("Entry fee");
+  if (at > 0 && colA.length) {
+    const head: unknown[] = (await call(`/values/${encodeURIComponent(`'${tab.title}'!1:1`)}`)).values?.[0] ?? [];
+    if (head[at] === tab.head[at + 1] && !head.includes("Entry fee")) {
+      const gid = await gidOf();
+      await call(":batchUpdate", { method: "POST", body: JSON.stringify({ requests: [
+        { insertDimension: { range: { sheetId: gid, dimension: "COLUMNS", startIndex: at, endIndex: at + 1 }, inheritFromBefore: true } },
+        { updateCells: { start: { sheetId: gid, rowIndex: 0, columnIndex: at }, rows: [{ values: [{ userEnteredValue: { stringValue: "Entry fee" } }] }], fields: "userEnteredValue" } },
+      ] }) });
+    }
+  }
+
+  // 1) header, and rows already on the sheet: overwrite in place (the record columns only; staff notes to the right of them stay)
   const updates: { range: string; values: Value[][] }[] = [];
   if (String(colA[0]?.[0] ?? "") !== tab.head[0]) updates.push({ range: `'${tab.title}'!A1:${last}1`, values: [[...tab.head]] });
   const drop: number[] = [];
@@ -90,9 +110,7 @@ async function record(body: Body) {
 
   // 2) removals bottom-up so the row numbers above stay valid
   if (drop.length) {
-    const meta = await call("?fields=sheets.properties(title,sheetId)");
-    const gid = meta.sheets?.find((s: { properties: { title: string } }) => s.properties.title === tab.title)?.properties.sheetId;
-    if (gid == null) throw new Error(`Google Sheet has no tab named "${tab.title}"`);
+    const gid = await gidOf();
     const requests = [...new Set(drop)].sort((a, b) => b - a).map((i) => ({ deleteDimension: { range: { sheetId: gid, dimension: "ROWS", startIndex: i, endIndex: i + 1 } } }));
     await call(":batchUpdate", { method: "POST", body: JSON.stringify({ requests }) });
   }

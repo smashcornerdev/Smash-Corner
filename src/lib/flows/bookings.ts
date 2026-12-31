@@ -53,12 +53,12 @@ export async function addToCart(session: string, inp: CartInput): Promise<Hold> 
   const over = Object.keys(eq).find((k) => eq[k] > (free[k] ?? 0));
   if (over) throw new FlowError(`Not enough ${items.find((i) => i.id === over)?.name ?? over} free for that time.`);
 
-  const price = priceBooking(court, inp.hours.length, eq, items);
+  const price = priceBooking(court, inp.hours.length, inp.players, eq, items);
   const expires = claim?.claim_expires_at ?? new Date(Date.now() + HOLD_MINUTES * 60e3).toISOString();
   try {
     const id = must(await db().rpc("create_hold", {
       p_session: session, p_court: court.id, p_date: inp.date, p_hours: [...inp.hours].sort((a, b) => a - b),
-      p_players: inp.players, p_equipment: eq, p_court_fee: price.courtFee, p_equipment_fee: price.equipmentFee,
+      p_players: inp.players, p_equipment: eq, p_court_fee: price.courtFee, p_entry_fee: price.entryFee, p_equipment_fee: price.equipmentFee,
       p_total: price.total, p_name: inp.name, p_email: inp.email, p_phone: inp.phone, p_expires: expires, p_waitlist_id: claim?.id ?? null,
     })) as string;
     return must(await db().from("holds").select("*").eq("id", id).single()) as Hold;
@@ -256,14 +256,14 @@ export async function edit(admin: Admin, bookingId: string, n: { courtId: string
     if (dbErrorIs(e, "slot_taken")) throw new FlowError("One of the chosen slots is no longer available.");
     throw e;
   }
-  const price = priceBooking(court, n.hours.length, n.equipment, items);
+  const price = priceBooking(court, n.hours.length, n.players, n.equipment, items);
   // a new start time gets its own reminder, unless it is already within the reminder window
   const moved = old.date !== n.date || Math.min(...old.hours) !== Math.min(...n.hours);
   const reminder = moved ? { reminded_at: startsWithinReminder(n.date, n.hours) ? new Date().toISOString() : null } : {};
   // promo and loyalty reward discounts stay with the booking (never more than its new price, spec §21.3, §21.4)
   const discount = Math.min(b.discount ?? 0, price.total);
   const rewardDiscount = Math.min(b.reward_discount ?? 0, price.total - discount);
-  must(await db().from("bookings").update({ players: n.players, equipment: n.equipment, court_fee: price.courtFee, equipment_fee: price.equipmentFee, discount, reward_discount: rewardDiscount, total: price.total - discount - rewardDiscount, ...reminder }).eq("id", b.id));
+  must(await db().from("bookings").update({ players: n.players, equipment: n.equipment, court_fee: price.courtFee, entry_fee: price.entryFee, equipment_fee: price.equipmentFee, discount, reward_discount: rewardDiscount, total: price.total - discount - rewardDiscount, ...reminder }).eq("id", b.id));
   const nb = (await db().from("bookings").select("*").eq("id", b.id).single()).data as Booking;
   const courts = await getCourts();
   await logAction(admin, "Edited", b.ref, `Now ${court.name}, ${n.date} ${n.hours.join(",")}`);

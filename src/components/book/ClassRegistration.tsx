@@ -88,7 +88,7 @@ function ClassForm({ classes, reload }: { classes: BookableClass[]; reload: () =
     if (!validEmail(f.email.trim())) er.email = "Enter a valid email address.";
     if (!validPhone(f.phone)) er.phone = "Enter a valid mobile number, e.g. 0917 123 4567.";
     if (k.rentalFee != null && !rent) er.rent = "Choose Yes or No.";
-    if (!agree) er.agree = "You need to agree to the policy to register.";
+    if (!agree) er.agree = "You need to agree to the House Rules to register.";
     setErrs(er); setFormErr("");
     if (Object.keys(er).length) return;
     start(async () => {
@@ -155,7 +155,7 @@ function ClassForm({ classes, reload }: { classes: BookableClass[]; reload: () =
             ) : null}
             <div className="banner" style={{ fontSize: ".88rem" }}>No payment yet. Once an admin approves your registration, we email you the payment details and you have 24 hours to pay.</div>
             <div className="stack" style={{ gap: 6 }}>
-              <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>I agree to the <Link href="/policy">Booking & Refund Policy</Link>.</span></label>
+              <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>I agree to the <Link href="/policy">House Rules</Link>.</span></label>
               {errs.agree ? <em className="err">{errs.agree}</em> : null}
             </div>
             {formErr ? <p className="err">{formErr}</p> : null}

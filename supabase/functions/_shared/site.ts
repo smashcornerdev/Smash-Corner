@@ -9,6 +9,7 @@ export const HOURS = Array.from({ length: CLOSE_HOUR - OPEN_HOUR }, (_, i) => OP
 export const HOLD_MINUTES = 15; // cart hold
 export const CLAIM_HOURS = 2; // waitlist claim window
 export const PAY_HOURS = 24; // time to pay after approval
+export const ENTRY_FEE = 100; // ₱ per player, once per court booking (spec §15, v7.53)
 export const REMIND_HOURS = 24; // reminder email before a confirmed booking starts
 export const TIMEZONE = "Asia/Manila";
 

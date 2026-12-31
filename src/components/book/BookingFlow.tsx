@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Arrow, TONES } from "@/components/art";
 import { CourtPhotos } from "@/components/site/CourtPhotos";
 import { addToCartAction, joinWaitlistAction } from "@/app/actions/booking";
-import { CLOSE_HOUR, HOURS } from "@/lib/config";
+import { CLOSE_HOUR, ENTRY_FEE, HOURS } from "@/lib/config";
 import { peso, validEmail, validPhone } from "@/lib/format";
 import { addDaysKey, daysInMonth, fmtDate, fmtDateLong, fmtH, fmtMonth, fmtRange, fmtTs, toRanges, weekday } from "@/lib/time";
 import type { Court, EquipmentItem } from "@/lib/types";
@@ -13,7 +13,7 @@ import { type BtnLook, btnDim, btnIn, btnLit, btnLook, hintSwap, listReveal, slo
 import SummaryLines from "@/components/book/SummaryLines";
 import AcctNote from "@/components/account/AcctNote";
 import { type Profile, useProfile } from "@/components/account/useProfile";
-import { itemFee, unitLabel } from "@/lib/pricing";
+import { entryFeeFor, itemFee, unitLabel } from "@/lib/pricing";
 
 type SlotState = "past" | "closed" | "class" | "taken" | "reserved" | "cart" | "open";
 /** closed: no hour left to book; over: that's only because every hour has passed (today after closing), not a closure */
@@ -88,13 +88,14 @@ export default function BookingFlow(props: { courts: Court[]; photos?: Record<st
     setFree(null);
     fetch(`/api/equipment?date=${date}&hours=${slots.join(",")}`, { cache: "no-store" }).then((r) => r.json()).then((d) => setFree(d.free ?? {})).catch(() => setFree({}));
   }, [step, date, slots]);
-  useEffect(() => { if (court && !f.players) setF((x) => ({ ...x, players: String(court.min_players) })); }, [court, f.players]);
 
   /* ---------- price ---------- */
   const eqForCourt = court ? items.filter((i) => i.type === court.type) : [];
   const eqUsed = rent === "yes" ? equip : {};
+  const pl = parseInt(f.players, 10);
+  const heads = court && pl >= court.min_players && pl <= court.max_players ? pl : 0; // 0 until a valid number is entered: the field starts blank (v7.54)
   const total = court && slots.length
-    ? court.rate * slots.length + eqForCourt.reduce((a, it) => a + itemFee(it, eqUsed[it.id] || 0, slots.length), 0) : 0;
+    ? court.rate * slots.length + entryFeeFor(heads) + eqForCourt.reduce((a, it) => a + itemFee(it, eqUsed[it.id] || 0, slots.length), 0) : 0;
 
   // a date carried in from the Home search bar (no court yet) is kept for the first court picked, which then goes straight to Time
   const pickCourt = (id: string) => {
@@ -117,7 +118,8 @@ export default function BookingFlow(props: { courts: Court[]; photos?: Record<st
     if (!f.name.trim()) er.name = "Enter your name.";
     if (!validPhone(f.phone)) er.phone = "Enter a valid mobile number, e.g. 0917 123 4567.";
     if (!validEmail(f.email.trim())) er.email = "Enter a valid email address.";
-    if (!(pl >= court.min_players && pl <= court.max_players)) er.players = `Players must be between ${court.min_players} and ${court.max_players}.`;
+    if (!f.players.trim()) er.players = "Enter the number of players.";
+    else if (!(pl >= court.min_players && pl <= court.max_players)) er.players = `Players must be between ${court.min_players} and ${court.max_players}.`;
     if (!rent && eqForCourt.length) er.rent = "Choose Yes or No.";
     else if (rent === "yes" && !Object.values(equip).some((v) => v > 0)) er.rent = "Add at least one item, or choose No.";
     setErrs(er);
@@ -183,7 +185,7 @@ export default function BookingFlow(props: { courts: Court[]; photos?: Record<st
                   <div key={c.id} className={"pick pick-court" + (courtId === c.id ? " sel" : "")}
                     onClick={(e) => { if (!(e.target as HTMLElement).closest(".cphotos-nav")) pickCourt(c.id); }}>
                     <CourtPhotos photos={props.photos?.[c.id] ?? [null, null, null]} type={c.type} tone={TONES[i % 3]} name={c.name} />
-                    <button type="button" className="b" aria-pressed={courtId === c.id}><b>{c.name}</b><small>{peso(c.rate)} / hr · {c.min_players}–{c.max_players} players · {c.note}</small></button>
+                    <button type="button" className="b" aria-pressed={courtId === c.id}><b>{c.name}</b><small>{peso(c.rate)} / hr + {peso(ENTRY_FEE)} entry fee per player · {c.min_players}–{c.max_players} players · {c.note}</small></button>
                   </div>
                 ))}
               </div>
@@ -247,6 +249,7 @@ export default function BookingFlow(props: { courts: Court[]; photos?: Record<st
             { k: "date", label: "Date", value: date ? fmtDate(date) : "—" },
             { k: "time", label: "Time", value: slots.length ? fmtRange(slots) : "—", valueStyle: { textAlign: "right" } },
             ...(court && slots.length ? [{ k: "rate", label: `${peso(court.rate)} × ${slots.length} hr`, value: peso(court.rate * slots.length), valueCls: "tabnum" }] : []),
+            ...(court && slots.length ? [{ k: "entry", label: heads ? `Entry fee: ${peso(ENTRY_FEE)} × ${heads} ${heads === 1 ? "player" : "players"}` : `Entry fee: ${peso(ENTRY_FEE)} per player`, value: heads ? peso(entryFeeFor(heads)) : "—", valueCls: "tabnum" }] : []),
             ...eqForCourt.filter((it) => (eqUsed[it.id] || 0) > 0).map((it) => (
               { k: "eq-" + it.id, label: `${eqUsed[it.id]} × ${it.name}${it.unit === "session" ? " (per session)" : ` × ${slots.length} hr`}`, value: peso(itemFee(it, eqUsed[it.id], slots.length)), valueCls: "tabnum" })),
             { k: "total", label: "Total", value: peso(total), cls: "total", valueCls: "tabnum" },

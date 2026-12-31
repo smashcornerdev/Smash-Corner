@@ -4,9 +4,9 @@ insert into branches (id, name, short_name, address) values
   ('qc', 'Smash Corner QC', 'QC', '98 Maria Clara St. corner Sto. Domingo Ave., Quezon City, Philippines');
 
 insert into courts (id, name, type, rate, min_players, max_players, note, surface, size, sort_order) values
-  ('t1', 'Tennis Court 1',     'tennis', 1200, 1, 4, 'Includes ball boy',   'Hard court',        '23.77 × 10.97 m', 1),
-  ('p1', 'Pickleball Court 1', 'pickle',  800, 2, 6, 'Up to 6 people only', 'Cushioned acrylic', '13.41 × 6.10 m',  2),
-  ('p2', 'Pickleball Court 2', 'pickle',  800, 2, 6, 'Up to 6 people only', 'Cushioned acrylic', '13.41 × 6.10 m',  3);
+  ('t1', 'Tennis Court 1',     'tennis', 1100, 1, 4, 'Includes ball boy',   'Hard court',        '23.77 × 10.97 m', 1),
+  ('p1', 'Pickleball Court 1', 'pickle',  700, 2, 6, 'Up to 6 people only', 'Cushioned acrylic', '13.41 × 6.10 m',  2),
+  ('p2', 'Pickleball Court 2', 'pickle',  700, 2, 6, 'Up to 6 people only', 'Cushioned acrylic', '13.41 × 6.10 m',  3);
 
 insert into equipment_items (id, name, type, rate, sort_order) values
   ('racket', 'Tennis Racket',           'tennis', 150, 1),

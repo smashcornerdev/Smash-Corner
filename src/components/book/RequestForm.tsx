@@ -49,7 +49,7 @@ export default function RequestForm({ lines, loyalty = null }: { lines: RequestL
       </div>
       <div className="stack" style={{ gap: 10 }}>
         <h3>Confirm</h3>
-        <label className="check"><input type="checkbox" name="agree" /><span>I agree to the <Link href="/policy">Booking & Refund Policy</Link>.</span></label>
+        <label className="check"><input type="checkbox" name="agree" /><span>I agree to the <Link href="/policy">House Rules</Link>.</span></label>
       </div>
       {state.error ? <em className="err">{state.error}</em> : null}
       <div className="row">

@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
   }
 
   const ws = XLSX.utils.aoa_to_sheet([head, ...rows], { cellDates: true });
-  const money = kind === "court" ? [11, 12, 13, 19] : [12, 13, 14, 20];
+  const money = kind === "court" ? [11, 12, 13, 14, 20] : [12, 13, 14, 20];
   const dateCol = kind === "court" ? 6 : 4;
   for (let r = 1; r <= rows.length; r++) {
     for (const c of money) { const cell = ws[XLSX.utils.encode_cell({ r, c })]; if (cell && typeof cell.v === "number") cell.z = PESO; }

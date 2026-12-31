@@ -2,6 +2,7 @@ import Link from "next/link";
 import { TONES } from "@/components/art";
 import { courtPhotos } from "@/lib/courtPhotos";
 import { CourtPhotos } from "@/components/site/CourtPhotos";
+import { ENTRY_FEE } from "@/lib/config";
 import { peso } from "@/lib/format";
 import type { Court } from "@/lib/types";
 
@@ -25,13 +26,14 @@ export function CourtCard({ c, i, specs }: { c: Court; i: number; specs?: boolea
               <dt>Players</dt><dd>{c.min_players}–{c.max_players}</dd>
               <dt>Lights</dt><dd>Until 10:00 PM</dd>
               <dt>Rate</dt><dd className="lime">{peso(c.rate)} / hour</dd>
+              <dt>Entry fee</dt><dd>{peso(ENTRY_FEE)} / player</dd>
               <dt>Note</dt><dd>{c.note}</dd>
             </dl>
           ) : (
             <>
               <div className="meta"><span>{c.min_players}–{c.max_players} players · {c.surface}</span></div>
               <p className="muted" style={{ fontSize: ".86rem", margin: "2px 0 0" }}>{c.note}</p>
-              <div className="price">{peso(c.rate)}<span className="muted" style={{ fontFamily: "var(--body)", fontSize: ".85rem" }}> / hour</span></div>
+              <div className="price">{peso(c.rate)}<span className="muted" style={{ fontFamily: "var(--body)", fontSize: ".85rem" }}> / hour + {peso(ENTRY_FEE)} entry fee per player</span></div>
               <p className="muted" style={{ fontSize: ".9rem" }}>{BLURB[c.type]}</p>
             </>
           )}
