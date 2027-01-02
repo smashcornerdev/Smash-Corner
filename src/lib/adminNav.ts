@@ -32,8 +32,8 @@ export const getCounts = cache(async () => {
 
 export async function getGroups(admin: Admin): Promise<Group[]> {
   const c = await getCounts();
-  // Phase 2 customer accounts (spec §21.1): how many, on the super-admin tab
-  const accounts = isSuper(admin) ? (await db().from("customers").select("user_id", { count: "exact", head: true })).count ?? 0 : 0;
+  // Phase 2 customer accounts (spec §21.1): how many
+  const accounts = (await db().from("customers").select("user_id", { count: "exact", head: true })).count ?? 0;
   const groups: Group[] = [
     { id: "dash", label: "Dashboard", tabs: [{ href: "/admin", label: "Dashboard" }] },
     { id: "reports", label: "Reports", superOnly: true, tabs: [{ href: "/admin/reports", label: "Reports" }] },
@@ -62,12 +62,12 @@ export async function getGroups(admin: Admin): Promise<Group[]> {
       ],
     },
     {
-      id: "mgmt", label: "Management", superOnly: true, tabs: [
+      id: "mgmt", label: "Management", tabs: [
         { href: "/admin/closures", label: "Closures" }, { href: "/admin/payment-methods", label: "Payment Methods" }, { href: "/admin/inventory", label: "Equipment Inventory" }, { href: "/admin/blacklist", label: "Blacklist" }, { href: "/admin/promo-codes", label: "Promo Codes" }, { href: "/admin/loyalty-rewards", label: "Loyalty Rewards" },
       ],
     },
     { id: "calendar", label: "Calendar", tabs: [{ href: "/admin/calendar", label: "Calendar" }] },
-    { id: "admin", label: "Admin", superOnly: true, tabs: [{ href: "/admin/log", label: "Activity Log" }, { href: "/admin/admins", label: "Admin Accounts" }, { href: "/admin/customers", label: "Customer Accounts", count: accounts }] },
+    { id: "admin", label: "Admin", tabs: [{ href: "/admin/log", label: "Activity Log" }, { href: "/admin/admins", label: "Admin Accounts" }, { href: "/admin/customers", label: "Customer Accounts", count: accounts }] },
   ];
   return groups.filter((g) => !g.superOnly || isSuper(admin));
 }

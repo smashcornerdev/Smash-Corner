@@ -10,7 +10,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getBlacklist } from "@/lib/blacklist";
 import { fmtTs } from "@/lib/time";
 
-/* Management → Blacklist (super-admins, spec §7 v6.13): people who shouldn't book. Their booking requests (matched on any of full
+/* Management → Blacklist (spec §7 v6.13): people who shouldn't book. Their booking requests (matched on any of full
    name, phone or email) are grouped separately on Court Bookings → Requests. Text first, then the list (skeleton until then). */
 export default function BlacklistPage() {
   return (
@@ -26,7 +26,7 @@ export default function BlacklistPage() {
 }
 
 async function BlacklistData() {
-  await requireAdmin({ superOnly: true });
+  await requireAdmin();
   const list = await getBlacklist(true);
   const dash = (v: string) => v || <span className="muted">—</span>;
   const rows: Row[] = list.map((e) => ({

@@ -77,7 +77,7 @@ export async function getCustomerById(userId: string): Promise<Customer | null> 
   return (await db().from("customers").select("user_id, email, name, phone, created_at").eq("user_id", userId).maybeSingle()).data as Customer | null;
 }
 
-/* ---------- Admin → Customer Accounts (super-admins) ---------- */
+/* ---------- Admin → Customer Accounts ---------- */
 export type CustomerRow = Customer & { bookings: number; upcoming: number; last: string | null; paid: number; classes: number };
 
 /** every account with its totals, newest first. Bookings are matched like My account: user id first, else verified email. */

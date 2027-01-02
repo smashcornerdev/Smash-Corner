@@ -7,7 +7,7 @@ import { BRANCH_ID } from "@/lib/config";
 import { db, must } from "@/lib/supabase";
 import type { PaymentMethod } from "@/lib/types";
 
-/* Management → Payment Methods (super-admins, spec §16): add, edit, show/hide, drag to reorder, delete.
+/* Management → Payment Methods (spec §16): add, edit, show/hide, drag to reorder, delete.
    v6.01: the note and + Add show at once; the list streams in after them (skeleton cards until then). */
 export default function MethodsPage() {
   return (
@@ -23,7 +23,7 @@ export default function MethodsPage() {
 }
 
 async function MethodsData() {
-  await requireAdmin({ superOnly: true });
+  await requireAdmin();
   const list = must(await db().from("payment_methods").select("*").eq("branch_id", BRANCH_ID).eq("deleted", false).order("sort_order")) as PaymentMethod[];
   return <PaymentMethods methods={list.map((m) => ({ id: m.id, name: m.name, details: m.details, qr_url: m.qr_url, active: m.active }))} />;
 }

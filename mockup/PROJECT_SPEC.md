@@ -1,6 +1,6 @@
 # SmashCorner — Website & Booking System Spec
 
-> Status: **Draft v7.55** · Last updated: 2026-12-31
+> Status: **Draft v7.58** · Last updated: 2027-01-02
 > Purpose: Agree on scope, page structure, and booking/admin flows before any code is written.
 
 ---
@@ -282,22 +282,25 @@ Route: `/admin` (hidden from navigation, `noindex`, excluded from sitemap).
 ### Access
 - **Only admins can sign in** (Phase 1). There is no public sign-up page and no customer login. Phase 2 adds optional customer accounts (§21.1); they never give console access, which is still only for emails on the admin list.
 - **Admin shortcut address (v7.51):** `admin.smashcorner-qc.com` sends admins to the console at `smashcorner-qc.com/admin` (deeper `/admin/…` links keep their page). It is a redirect only: sign-in and access rules are unchanged, and the address bar shows the main domain. Set in `next.config.ts`.
-- **No admin sign-up (v7.18).** There is only **/admin/sign-in**; the admin sign-up page is removed. Nobody can make themselves an admin: the only way to sign up is as a customer on the website (**/sign-up**, §21.1), and that account gets the "No admin access" screen at /admin. Admin logins are only created by a super-admin (see Adding admins below).
+- **No admin sign-up (v7.18).** There is only **/admin/sign-in**; the admin sign-up page is removed. Nobody can make themselves an admin: the only way to sign up is as a customer on the website (**/sign-up**, §21.1), and that account gets the "No admin access" screen at /admin. Admin logins are only created by an existing admin (see Adding admins below).
 - **Sign-in hand-off** (v5.66): as soon as the sign-in (and any email code) is accepted, the sign-in form is replaced by a "Signing you in…" screen with a spinner, and a "Loading the admin console…" screen shows while the console loads. All of these spinners animate (v5.92), including the sign-in form's own button spinner. The admin is taken straight to the console; if that hasn't happened after 6 seconds the page reloads into `/admin`, so the admin is never left on a blank page with only "Back to website". Opening the sign-in page while already signed in also goes straight to the console.
-- **Admin accounts (v7.18): one super-admin for now, `smashcorner.dev@gmail.com`** (seeded). Super-admins add more on Admin → Admin Accounts. The spec plans up to 5 admins in **two roles**:
+- **Admin accounts (v7.56)**, in two roles, set by `supabase/migrations/0013_admin_accounts.sql`. More are added on Admin → Admin Accounts.
+  - **Super-admins:** `varj.smashcorner@gmail.com`, `var.smashcorner@gmail.com`, `mvr.smashcorner@gmail.com`, plus the developer account `smashcorner.dev@gmail.com` (seeded).
+  - **Admins:** `ecato.smashcorner@gmail.com`, `jferwelo.smashcorner@gmail.com`, `hvaldez.smashcorner@gmail.com`.
 
   | Role | Accounts | Can see and use |
   |---|---|---|
-  | **Super-admin** | 2 | Everything: Dashboard, **Reports**, Court Bookings, Classes & Events, **Management**, Calendar, **Activity Log**, **Admin Accounts** |
-  | **Admin** | 3 | Managing bookings: Dashboard, Court Bookings (approve, reject, cancel, edit/reschedule, waitlist, export), Classes & Events (registration controls, approve/reject registrations, export), Calendar |
+  | **Super-admin** | 3 + developer | Everything: Dashboard, **Reports**, Court Bookings, Classes & Events, **Management**, Calendar, **Activity Log**, **Admin Accounts** |
+  | **Admin** | 3 | Everything **except Reports** (v7.57): Dashboard, Court Bookings, Classes & Events, Management, Calendar, Activity Log, Admin Accounts, Customer Accounts |
 
-  - **Only super-admins** see the **Activity Log** and **Reports (analytics)**. Management (Closures, Payment Methods, Equipment Inventory) and Admin Accounts are also super-admin only.
-  - For admins, those sections are **hidden from the sidebar**, and the server refuses them too (role checked in Supabase RLS / API routes, not just hidden in the page).
-  - Admins' Dashboard doesn't show revenue ("Approved · next 7 days" ₱); it shows "Class registrations to review" instead.
-  - Admins' actions are still recorded in the Activity Log; only super-admins can read it.
+  - **Only super-admins** see **Reports (analytics)** and get the monthly report email (v7.57), and see the Dashboard revenue card (v7.58). Everything else is open to both roles.
+  - For admins, Reports is **hidden from the sidebar**, and the server refuses it too (role checked on every request, not just hidden in the page).
+  - **Only super-admins can add or remove a super-admin** (v7.57), so an admin can't give themselves Reports. Admins can add and remove other admins.
+  - Only super-admins see the Dashboard's "Approved · next 7 days" ₱ card; admins see "Class registrations to review" in its place (v7.58).
+  - Admins' actions are still recorded in the Activity Log, which both roles can read (v7.57).
   - The sidebar shows the signed-in person's role under their name.
-- **Adding admins (v7.17): admins never create their own account.** A super-admin adds them on **Admin → Admin Accounts** with **+ Add admin** (name, email, role: Admin or Super-admin). Saving puts the email on the admin list **and creates their login** straight away (Clerk; the email counts as verified).
-  - The Admin Accounts table shows each admin's name, email, role, **Login** (Ready, or Not set up with a **Create login** button for admins added before this) and notification emails, with **Remove**. A super-admin can't remove themselves or the last super-admin. Removing an admin takes away console access on their next request; their login itself is kept (they may also have a customer account).
+- **Adding admins (v7.17): admins never create their own account.** A super-admin or admin adds them on **Admin → Admin Accounts** with **+ Add admin** (name, email, role: Admin, or Super-admin when a super-admin is adding). Saving puts the email on the admin list **and creates their login** straight away (Clerk; the email counts as verified).
+  - The Admin Accounts table shows each admin's name, email, role, **Login** (Ready, or Not set up with a **Create login** button for admins added before this) and notification emails, with **Remove**. Nobody can remove themselves or the last super-admin. Removing an admin takes away console access on their next request; their login itself is kept (they may also have a customer account).
   - Adding, removing and creating a login are recorded in the Activity Log.
   - After switching to a new Clerk app or instance, `npm run clerk:admins` creates the login for every email already on the admin list. This replaces the Phase 1 invitation emails (`clerk:invite`).
 - Login (v7.17): at **/admin/sign-in** the admin enters their email and then the **6-digit code** emailed to them (Clerk's email-code sign-in must be on). No password to set; an admin can add one later in Clerk's account settings. The admin sign-in page has no "Sign up" link. Sessions expire after inactivity (e.g. 8 hours).
@@ -327,11 +330,11 @@ The sidebar lists **sections only** and **always stays in view**: it doesn't scr
 | Reports | (none) |
 | **Court Bookings** | **Pending** · Approved · Rejected · Cancelled · Waitlist |
 | **Classes & Events** | **Registration Controls** · Pending · Approved · Rejected · Cancelled |
-| **Management** | **Closures** · Payment Methods · Equipment Inventory · Blacklist (v6.13) · Promo Codes (v7.22, super-admins) |
+| **Management** | **Closures** · Payment Methods · Equipment Inventory · Blacklist (v6.13) · Promo Codes (v7.22) |
 | Calendar | (none) |
 | **Admin** | **Activity Log** · Admin Accounts |
 
-Admins (not super-admins) only see Dashboard, Court Bookings, Classes & Events and Calendar (see Access above).
+Admins (not super-admins) see every section except Reports (see Access above).
 
 On phones (see §14 "Mobile navigation"), the sidebar becomes a sticky top bar with only the logo and a **☰ hamburger button** (v5.69), the **same design and animation as the public site's phone menu**: the three-line icon turns into ✕, and the full-screen menu rolls down from the top with the sections (big uppercase rows, current one in lavender with a chartreuse bar) fading in one after another, then the signed-in admin, View site and Sign out. It closes on ✕, Escape or choosing a section. The ☰ shows the number waiting for review as a small lime badge. Each section's tabs (e.g. Court Bookings: Requests, Awaiting payment, …) also become a dropdown: since v5.80 a **small button on the right** showing only the **current tab's name and a ▾ arrow** (no ☰ icon or count); tapping it opens the list of tabs, with their counts, right-aligned under it. **Court Bookings** (v5.82; a 4 × 2 grid of tab buttons in v5.81) **Classes & Events** (same design since v5.95) and **Management** (since v5.97): the dropdown sits on the **left**, and the button has the **page's black background with a lavender outline** (current tab's name + ▾); the list of tabs (Court Bookings: Requests, Awaiting payment, Verify payment, Approved, Rejected, Cancelled, Unpaid, Waitlist; Classes & Events: Registration Controls and its registration tabs; Management: its tabs) with counts opens left-aligned under it. **The tab list animates** in every section's dropdown (v5.82, GSAP `dropMenu`): opening, it unrolls downward from the button and the tabs fade in one after another (about 0.45 s); closing, the tabs fade and the list rolls back up (about 0.25 s). The ▾ flips as soon as it's tapped. Off with reduced motion. On phones the **Export to Excel** button (Court Bookings, Classes & Events) is **just a ⤓ download icon** (v5.81) that opens the same export window. Where it sits on phones: on **Court Bookings** (v5.85; above the table's top-right corner in v5.84) and **Classes & Events** (v5.95; was beside the tab dropdown, v5.83), at the **right end of the table's search row**, after the search box and row count, on every tab (Court Bookings including Waitlist); on Classes & Events' **Registration Controls** it sits instead **right beside + Open registration, on its right** (v5.96); when a tab has no search box (5 rows or fewer) or is empty, the icon sits alone at the right directly above the table. On wider screens it stays at the top right beside the title.
 
@@ -351,10 +354,10 @@ On phones (see §14 "Mobile navigation"), the sidebar becomes a sticky top bar w
 | **Closures** | Close courts for dates or hours; see "Closures" below |
 | **Payment Methods** | Add, edit, hide/show, drag to reorder, and delete the payment options customers see (name, details, QR image); see §16 |
 | **Equipment Inventory** | Admin adds and deletes rental items, sets each item's name, price and whether it is charged **per hour** or **per session** (v6.05), and enters and updates stock for each item (starting set: Tennis Rackets, Pickleball Paddles, Tennis Balls, Pickleball Balls). The booking form only offers what is available for that hour. |
-| **Blacklist** (v6.13) | Super-admins list people who shouldn't book: **Full name, Phone number and Email** (at least one), plus an optional reason only admins see. A court booking request that matches **any** of a person's details goes to its own **Blacklisted** group on Court Bookings → Requests (see Blacklist Rules). |
-| **Promo Codes** (v7.22) | Super-admins create, edit, pause / resume and delete discount codes customers type at checkout: % off with an optional maximum discount, or a fixed ₱ amount; court bookings and/or classes & events; Everyone or only customers with an account; which days of the week; valid dates; total uses and uses per customer; optional minimum spend. Each code's **Uses** button lists every use (when, reference, customer, discount). See §21.4. |
-| **Loyalty Rewards** (v7.24) | Super-admins create, edit, pause / resume and delete rewards customers with an account earn by completed court bookings: completed bookings needed, free court hours, % off (optional maximum), fixed ₱ off or free equipment rental, earned once or again every N bookings. Each reward's **Uses** button lists every use. See §21.3. |
-| **Activity Log** | Who did what, when (super-admins only) |
+| **Blacklist** (v6.13) | Admins list people who shouldn't book: **Full name, Phone number and Email** (at least one), plus an optional reason only admins see. A court booking request that matches **any** of a person's details goes to its own **Blacklisted** group on Court Bookings → Requests (see Blacklist Rules). |
+| **Promo Codes** (v7.22) | Admins create, edit, pause / resume and delete discount codes customers type at checkout: % off with an optional maximum discount, or a fixed ₱ amount; court bookings and/or classes & events; Everyone or only customers with an account; which days of the week; valid dates; total uses and uses per customer; optional minimum spend. Each code's **Uses** button lists every use (when, reference, customer, discount). See §21.4. |
+| **Loyalty Rewards** (v7.24) | Admins create, edit, pause / resume and delete rewards customers with an account earn by completed court bookings: completed bookings needed, free court hours, % off (optional maximum), fixed ₱ off or free equipment rental, earned once or again every N bookings. Each reward's **Uses** button lists every use. See §21.3. |
+| **Activity Log** | Who did what, when |
 
 Search & filter everywhere by name, email, reference number, court, date.
 
@@ -444,7 +447,7 @@ Confirmed customer records are recorded to the **Smash Corner Records** Google S
 - Every open, close, reopen, cancel, approve and reject is recorded in the Activity Log.
 
 ### Blacklist Rules (v6.13)
-- **Management → Blacklist** (super-admins only): **+ Add to blacklist** opens a form with Full name, Phone number, Email (at least one is required) and an optional Reason (only admins see it). The list shows every person with the date and who added them, can be searched, and each row has **Remove** (asks to confirm). Adding and removing are recorded in the Activity Log.
+- **Management → Blacklist**: **+ Add to blacklist** opens a form with Full name, Phone number, Email (at least one is required) and an optional Reason (only admins see it). The list shows every person with the date and who added them, can be searched, and each row has **Remove** (asks to confirm). Adding and removing are recorded in the Activity Log.
 - **Matching**: a booking request matches a person when **any one** of the details filled in for that person equals the request's: full name (ignoring capital letters, extra spaces, punctuation and accents), phone number (digits only; +63 / 63 is treated as 0, so +63 917 123 4567 = 0917-123-4567) or email (ignoring capital letters).
 - **Court Bookings → Requests**: matching requests are taken out of the normal list and shown below it in a separate red-outlined **Blacklisted** group with its own count. Each one shows the customer's phone, a **Blacklisted · <which details matched>** tag (e.g. "Blacklisted · phone, email") and the reason. They can still be viewed, approved or rejected as usual.
 - Matching happens whenever the Requests tab is shown, so adding someone also moves their requests that are already waiting, and removing them puts those requests back in the normal list.
@@ -548,7 +551,7 @@ All emails are sent from **noreply@smashcorner-qc.com**. Every customer email in
 - [x] Payment methods: BDO, BPI, GCash, Maya, with dummy details (see §16)
 - [x] Policy: dummy booking & refund policy (see §17)
 - [x] Cancel/reschedule: **admin only**
-- [x] Admin accounts: **5**, all receive notification emails: **2 super-admins** (everything) + **3 admins** (bookings only; no Reports, Activity Log, Management or Admin Accounts)
+- [x] Admin accounts: **6** plus the developer account (v7.56), all receive notification emails: **3 super-admins** (everything) + **3 admins** (everything except Reports, v7.57)
 - [x] Equipment inventory: entered and managed by admins in the Admin Console
 - [x] Customer accounts: **none**, only admins can sign in
 - [x] Waitlist claim window: **2 hours**
@@ -560,8 +563,9 @@ All emails are sent from **noreply@smashcorner-qc.com**. Every customer email in
 - [ ] Closing time (dummy: 10:00 PM, last slot 9–10 PM)?
 - [ ] Player limits per court (suggested: Tennis 1–4, Pickleball 2–4)?
 - [ ] Real rates, real payment account details and final policy wording (replace the dummy values)
-- [ ] The 5 admins' names and email addresses, and which 2 are super-admins
-- [ ] Admin role details: should admins also manage Closures, Payment Methods or Equipment Inventory (currently super-admin only)? Should they be able to Export to Excel (currently yes)?
+- [x] The admins' email addresses and roles (v7.56, §7 Access)
+- [ ] The admins' full names (the Admin Accounts list uses the first part of each email for now)
+- [x] Admin role details: admins see and use everything except Reports, including Management and Export to Excel (v7.57)
 - [ ] Hostinger plan: Node.js web-app hosting (recommended) or VPS (see §18)?
 - [ ] Class rentals: in the mockup each class has its own rental count. Should class rentals also come out of the shared Equipment Inventory for those hours?
 - [ ] Should class fees count in Reports (§19)? The mockup only reports court bookings. (The monthly report email shows classes in a separate section, v6.21; the Reports page and its KPIs are still court bookings only.)
@@ -932,7 +936,7 @@ For players under 18 years old, a parent or legal guardian must also agree.
 | Styling | **Tailwind CSS** | Fast to build the custom dark theme (brand tokens in the Tailwind config) |
 | Animations | **Framer Motion** | Scroll-reveal, page transitions, stepper animations; supports reduced motion. *Not needed while animations are paused (§4); the splash has no dependencies* |
 | Database | **Supabase (PostgreSQL)**, accessed with `@supabase/supabase-js` / `@supabase/ssr` | Decided; bookings, slots, waitlist, inventory, admins, activity log |
-| Auth (admins and, from Phase 2, customers) | **Clerk**, Core 3 SDK (`@clerk/nextjs` 7, `@clerk/ui` for the dark theme, `@clerk/backend` for scripts; v7.19). Admins sign in at /admin/sign-in with an emailed code; there is no admin sign-up, a super-admin adds admins (Admin Accounts), which creates their login. Customers sign up on the website (/sign-up, §21.1). Console access and role (`super_admin` or `admin`) come from the `admins` table in Supabase (verified email → role), checked on every request | One login system for both; a customer account can never open the console |
+| Auth (admins and, from Phase 2, customers) | **Clerk**, Core 3 SDK (`@clerk/nextjs` 7, `@clerk/ui` for the dark theme, `@clerk/backend` for scripts; v7.19). Admins sign in at /admin/sign-in with an emailed code; there is no admin sign-up, an existing admin adds admins (Admin Accounts), which creates their login. Customers sign up on the website (/sign-up, §21.1). Console access and role (`super_admin` or `admin`) come from the `admins` table in Supabase (verified email → role), checked on every request | One login system for both; a customer account can never open the console |
 | Data security | **Row Level Security (RLS)** on every table | Public visitors can only see availability and create bookings; only signed-in admins can read customer data |
 | File uploads (proof of payment) | **Supabase Storage**, **private** bucket; admins view receipts through short-lived signed links | Payment receipts contain personal data and are never public |
 | Classes & registrations | **Supabase Postgres** | `classes` table (title, court, date, start, end, deadline, capacity, fee, rental_fee, rental_qty, status) and `class_registrations` table (class_id, ref, full_name, nickname, age, email, phone, rent, method, pay_ref, proof_path, total, status, reason). Proofs go in the same private receipts bucket. Capacity is checked inside a transaction so two people can't take the last slot |
@@ -1034,7 +1038,7 @@ On the **1st of every month at 8:00 AM** (Manila time), every **super-admin** is
 
 - **File:** `mockup/index.html` (single static HTML page, no build step)
 - **Live preview:** https://claude.ai/artifact/B12bUVmSg1uH2ErZJs8dEJ (private until shared from the page's Share menu)
-- **Demo admin login:** admin1@ to admin5@smashcorner-qc.com · password `demo1234`. **admin1@ and admin2@ are super-admins**; admin3@ to admin5@ are admins (bookings only)
+- **Demo admin login:** admin1@ to admin5@smashcorner-qc.com · password `demo1234`. **admin1@ and admin2@ are super-admins**; admin3@ to admin5@ are admins (everything except Reports)
 - A "Demo" bar shows the emails the system would send and can reset the sample data. It is **collapsible** (v4.10): click "Demo ‹" to collapse it into just a small › arrow tab attached to the left edge of the screen (v4.11), click the arrow to open it again; the browser remembers which way you left it.
 - **Sample classes / events (demo only).** On the live site, class registration still starts closed (§7). Dates are relative to today, and each class is placed in a free time on its court so it never clashes with sample bookings:
   | Class | Court | When | Capacity / fee | Rentals | Status |
@@ -1070,7 +1074,7 @@ Phase 1 is the launch site described in §1 to §20. Phase 2 adds the four featu
   - **Loyalty rewards** (v7.24): completed court bookings, rewards ready to use and progress to each reward (§21.3).
 - **Past guest bookings, registrations and waitlist applications made with the account's verified email** appear in the account too.
 - Customers still **cannot cancel or reschedule online** (§6); they contact the venue as in Phase 1.
-- **Admin → Customer Accounts** (super-admins only, tab under Admin with the number of accounts): totals (customer accounts, new in the last 30 days) and a searchable table of every account: name and email, mobile, member since, bookings (and how many are upcoming), classes, last booking, and amount paid (approved), with **View**. A customer's numbers include their guest bookings made with the same email. **View** opens the customer's page: email, mobile, paid (approved) and the same four lists as My account, with references linking to the booking and registration pages. Guests who booked without an account are not listed.
+- **Admin → Customer Accounts** (tab under Admin with the number of accounts): totals (customer accounts, new in the last 30 days) and a searchable table of every account: name and email, mobile, member since, bookings (and how many are upcoming), classes, last booking, and amount paid (approved), with **View**. A customer's numbers include their guest bookings made with the same email. **View** opens the customer's page: email, mobile, paid (approved) and the same four lists as My account, with references linking to the booking and registration pages. Guests who booked without an account are not listed.
 - **Build notes:**
   - Clerk's sign-up mode must be **Public** (it was Restricted to invited admins in Phase 1). Being signed in never gives console access: admin access is still checked against the admin list on every request (§7 Access).
   - Database (migration `0009_customer_accounts.sql`): a `customers` table (Clerk user id, verified email, name, mobile, member since) and a `user_id` on orders, class registrations and waitlist entries made while signed in. Apply it before deploying.
@@ -1080,12 +1084,12 @@ Phase 1 is the launch site described in §1 to §20. Phase 2 adds the four featu
 - A coach session books **a coach and a court together** for the same hours. Price = court fee + coach fee per hour + entry fee per player; it is paid, approved, rejected and emailed like any court booking.
 - **Flow:** choose a coach → court (only courts for the coach's sport) → date → time → details → payment. Only hours inside the coach's weekly hours, outside their time off, and not already booked (by another session or in the cart) can be picked.
 - **Choose a coach** cards show name, sport(s), short bio, coach fee per hour and weekly hours. No coach photos (v4.91). When no coach is taking bookings: "No coaches are taking bookings yet" with an **Ask us about coaching** link to Contact.
-- **Admin → Management → Coaching** (super-admins): add, edit and deactivate coaches. Each coach has a name, coach fee per hour, short bio, sport(s) (Tennis, Pickleball), weekly hours per weekday, and time off (date range + reason). The list shows each coach's fee, weekly hours, upcoming time off and number of upcoming sessions.
+- **Admin → Management → Coaching**: add, edit and deactivate coaches. Each coach has a name, coach fee per hour, short bio, sport(s) (Tennis, Pickleball), weekly hours per weekday, and time off (date range + reason). The list shows each coach's fee, weekly hours, upcoming time off and number of upcoming sessions.
 - Programs & Events "Our coaches" cards gain a **Book** button that opens the Coach session tab with that coach chosen.
 
 ### 21.3 Loyalty Rewards
 **Built (v7.24).** Replaces the earlier single "1 free hour every 10 bookings" program with a list of rewards, set up like Promo Codes.
-- **Super-admins create rewards in Admin → Management → Loyalty Rewards** (tab after Promo Codes). Regular admins don't see the tab.
+- **Admins create rewards in Admin → Management → Loyalty Rewards** (tab after Promo Codes).
 - **Each reward has:** a name customers see; **completed bookings needed** (1 to 500); the **reward**: **Free court hours** (1 to 15), **Percent off** (with an optional maximum discount in ₱), **Fixed amount off** (₱), or **Free equipment rental** (added suggestion: all equipment rental fees on the booking, no value needed); **Earn it again every time** (on: earned again every N completed bookings; off: earned once); and an **Active** switch.
 - **Admin list** columns: Reward, Gives, Earned ("Every 10 completed bookings" / "After 10 completed bookings"), Uses (counted uses, opens a list of every use: when, booking references linking to the booking, customer linking to their Customer Accounts page, discount, and whether it still counts), Status (**Active / Paused**) and Actions (**Edit**, **Pause / Resume**, **Delete**). Pausing hides the reward from customers (earned ones can't be used while paused). Deleting keeps past uses; bookings that used it keep their discount. Changing the bookings needed recalculates who has earned it. Every change is in the Activity Log.
 - **Who earns:** only customers **signed in to an account**. Only **completed court bookings** count: made while signed in (linked to the account), **approved**, and the booked time has ended. Guest bookings (even with the same email), pending, rejected, cancelled and unpaid bookings, and class / event registrations don't count. Each court booking (reference) counts once, so a checkout with two courts counts as two.
@@ -1097,7 +1101,7 @@ Phase 1 is the launch site described in §1 to §20. Phase 2 adds the four featu
 - **Database:** migration `0011_loyalty_rewards.sql` (tables `loyalty_rewards`, `reward_redemptions`, view `reward_uses`, functions `loyalty_completed` and `redeem_reward`; `reward_id` / `reward_label` / `reward_discount` on orders and `reward_discount` on bookings). Apply it before deploying.
 
 ### 21.4 Promo Codes
-- **Super-admins create codes in Admin → Management → Promo Codes (v7.22); customers enter them at checkout** in a **Promo code** box with **Apply**: on the Send your booking request page (court bookings, in the Requesting summary) and on the Class / event registration form. Once accepted it shows "CODE applied" with **Remove**, and a "Promo CODE −₱X" line above the total.
+- **Admins create codes in Admin → Management → Promo Codes (v7.22); customers enter them at checkout** in a **Promo code** box with **Apply**: on the Send your booking request page (court bookings, in the Requesting summary) and on the Class / event registration form. Once accepted it shows "CODE applied" with **Remove**, and a "Promo CODE −₱X" line above the total.
 - **Each code has:** code (3–20 uppercase letters, numbers or dashes; **Generate** makes a random one), description shown to customers, discount (**Percent off** with an optional **maximum discount** in ₱, or **Fixed amount** in ₱), can be used for (**Court bookings**, **Classes & events**, or both), who can use it (**Everyone** or **Customers with an account**, who must be signed in at checkout), **days it can be used** (Mon–Sun tick boxes with **Every day**, **Weekdays** and **Weekends** shortcuts; the day played: the booked court date, or the class / event date), **valid from** and optional **valid until** (the dates it can be entered), **total uses** (or **Unlimited**), **uses per customer** (counted by email, and by account when signed in), optional **minimum spend**, and an **Active** switch.
 - **Admin list** columns: Code (+ description), Discount, For / who, Days, Valid, Uses (counted / limit, opens a list of every use: when, booking or registration reference, customer email, discount, and whether it still counts), Status (**Active, Scheduled, Paused, Expired, Used up**) and Actions (**Edit**, **Pause / Resume**, **Delete**). Deleting keeps past uses; bookings that used it keep their discount. Every change is in the Activity Log.
 - **Checks at checkout,** each with a clear message: code not found or paused ("That promo code isn't valid."), expired, not started yet ("This promo code starts on …"), usage limit reached, wrong booking type, sign in required (account-only codes), already used by this customer, wrong day ("This code is only for bookings on weekends (Sat–Sun)."), minimum spend not met. The code is checked again when the request is sent; if it no longer applies, nothing is sent, the code is removed and the reason is shown under the promo box.
@@ -1439,3 +1443,6 @@ Phase 1 is the launch site described in §1 to §20. Phase 2 adds the four featu
 | v7.53 | New prices: tennis ₱1,100 / hour, pickleball ₱700 / hour, plus a new ₱100 entry fee for each player, once per court booking. Shown in the booking summary, court cards, cart, emails, admin and exports; new FAQ entry. Same change in the mockup. §7, §15, §19, §21 updated |
 | v7.54 | Book step 4: Number of players starts blank instead of filled with the minimum; the customer enters it, and the entry fee joins the total once they do. Same change in the mockup. §15 updated |
 | v7.55 | Policy page now shows the client's Tennis and Pickleball Court House Rules (without signature fields) instead of the draft booking & refund policy, on a black card. Links and the checkout / class registration tick boxes say House Rules; the refund percentages moved to the FAQ. Same change in the mockup. §6, §17 updated |
+| v7.56 | Real admin accounts added: 3 super-admins (varj, var, mvr) and 3 admins (ecato, jferwelo, hvaldez), all `.smashcorner@gmail.com`. New migration `0013_admin_accounts.sql`. §7 updated |
+| v7.57 | Regular admins now see and use everything except Reports: Management, Activity Log, Admin Accounts, Customer Accounts and the Dashboard revenue figure are open to them. Reports and the monthly report email stay super-admin only, and only super-admins can add or remove super-admins. Same change in the mockup. §7, §21 updated |
+| v7.58 | The Dashboard's "Approved · next 7 days" card is super-admin only again; regular admins see "Class registrations to review" in its place. Same change in the mockup. §7 updated |

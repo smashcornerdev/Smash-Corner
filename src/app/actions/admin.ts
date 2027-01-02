@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { assertAdmin } from "@/lib/auth";
+import { assertAdmin, isSuper } from "@/lib/auth";
 import { BRANCH_ID, CLOSE_HOUR, CLOSURE_CATEGORIES, OPEN_HOUR, RENT_ITEM } from "@/lib/config";
 import { db, must } from "@/lib/supabase";
 import { logAction } from "@/lib/log";
@@ -174,9 +174,9 @@ async function openClass(a: Awaited<ReturnType<typeof assertAdmin>>, fd: FormDat
   return `Registration is open. "${k.title}" is now on the Book page and under ${d.kind === "event" ? "Events" : "Programs"} on Programs & Events.`;
 }
 
-/* ---------- management (super-admins) ---------- */
+/* ---------- management ---------- */
 export async function closureAction(fd: FormData) {
-  const a = await assertAdmin({ superOnly: true });
+  const a = await assertAdmin();
   return act("/admin/closures", async () => {
     const courts = fd.getAll("courts").map(String);
     const from = s(fd, "from"), to = s(fd, "to") || from, weekly = s(fd, "repeat") === "weekly", noEnd = fd.get("noEnd") === "on";
@@ -199,7 +199,7 @@ export async function closureAction(fd: FormData) {
   });
 }
 export async function reopenClosureAction(fd: FormData) {
-  const a = await assertAdmin({ superOnly: true });
+  const a = await assertAdmin();
   return act("/admin/closures", async () => {
     const c = must(await db().from("closures").select("*").eq("id", s(fd, "id")).single()) as { category: string; note: string; starts_on: string };
     must(await db().from("closures").delete().eq("id", s(fd, "id")));
@@ -210,7 +210,7 @@ export async function reopenClosureAction(fd: FormData) {
 
 /** drag-to-reorder on the Payment Methods page: saves the whole order, no redirect */
 export async function reorderPaymentMethodsAction(ids: string[]): Promise<{ ok: boolean; error?: string }> {
-  const a = await assertAdmin({ superOnly: true });
+  const a = await assertAdmin();
   const all = must(await db().from("payment_methods").select("id, name").eq("branch_id", BRANCH_ID).eq("deleted", false).order("sort_order")) as { id: string; name: string }[];
   const next = ids.map((id) => all.find((m) => m.id === id)).filter((m): m is { id: string; name: string } => !!m);
   if (next.length !== all.length) return { ok: false, error: "The list changed. Reload the page and try again." };
@@ -223,7 +223,7 @@ export async function reorderPaymentMethodsAction(ids: string[]): Promise<{ ok: 
 }
 
 export async function paymentMethodAction(fd: FormData) {
-  const a = await assertAdmin({ superOnly: true });
+  const a = await assertAdmin();
   return act("/admin/payment-methods", async () => {
     const id = s(fd, "id"), op = s(fd, "op");
     if (op === "toggle" || op === "delete") {
@@ -274,7 +274,7 @@ const unitOf = (v: string) => ((UNITS as readonly string[]).includes(v) ? (v as 
 
 /* Management → Equipment Inventory (spec §7, v6.05): one Save for every item's name, price, per hour / per session, owned and out of service */
 export async function inventoryAction(fd: FormData) {
-  const a = await assertAdmin({ superOnly: true });
+  const a = await assertAdmin();
   return act("/admin/inventory", async () => {
     const items = must(await db().from("equipment_items").select("id, name, deleted")) as { id: string; name: string; deleted: boolean | null }[];
     const live = items.filter((i) => !i.deleted && fd.has(`own-${i.id}`));
@@ -300,7 +300,7 @@ export async function inventoryAction(fd: FormData) {
    The class rental items (racket, paddle) can't be deleted: class registrations rent them.
    Bound to the item id by the Delete button (a button inside the Save form can't carry its own name/value with a function formAction). */
 export async function deleteRentalItemAction(id: string) {
-  const a = await assertAdmin({ superOnly: true });
+  const a = await assertAdmin();
   return act("/admin/inventory", async () => {
     if (Object.values(RENT_ITEM).includes(id)) throw new FlowError("This item is rented with classes, so it can't be deleted. Set its owned count to 0 to stop offering it.");
     const it = must(await db().from("equipment_items").select("name").eq("id", id).single()) as { name: string };
@@ -312,7 +312,7 @@ export async function deleteRentalItemAction(id: string) {
 
 /* add a rental item (spec §7, v6.05) */
 export async function rentalItemAction(fd: FormData) {
-  const a = await assertAdmin({ superOnly: true });
+  const a = await assertAdmin();
   return act("/admin/inventory", async () => {
     const name = s(fd, "name"), type = s(fd, "type"), rate = money(s(fd, "rate")), unit = unitOf(s(fd, "unit")), owned = Number(s(fd, "owned") || "0");
     if (!name) throw new FlowError("Enter the item's name, e.g. Tennis Racket.");
@@ -334,7 +334,7 @@ export async function rentalItemAction(fd: FormData) {
 
 /* Management → Blacklist (spec §7, v6.13): add a person (full name, phone, email: at least one; note optional) or remove one */
 export async function blacklistAction(fd: FormData) {
-  const a = await assertAdmin({ superOnly: true });
+  const a = await assertAdmin();
   return act("/admin/blacklist", async () => {
     const remove = s(fd, "remove");
     if (remove) {
@@ -356,9 +356,9 @@ export async function blacklistAction(fd: FormData) {
   });
 }
 
-/* Management → Promo Codes (super-admins, spec §21.4): create / edit a code, pause or resume it, delete it (its uses are kept) */
+/* Management → Promo Codes (spec §21.4): create / edit a code, pause or resume it, delete it (its uses are kept) */
 export async function promoAction(fd: FormData) {
-  const a = await assertAdmin({ superOnly: true });
+  const a = await assertAdmin();
   return act("/admin/promo-codes", async () => {
     const id = s(fd, "id"), op = s(fd, "op");
     const cur = id ? (must(await db().from("promo_codes").select("code, active").eq("id", id).eq("branch_id", BRANCH_ID).eq("deleted", false).single()) as { code: string; active: boolean }) : null;
@@ -416,9 +416,9 @@ export async function promoAction(fd: FormData) {
   });
 }
 
-/* Management → Loyalty Rewards (super-admins, spec §21.3): create / edit a reward, pause or resume it, delete it (its uses are kept) */
+/* Management → Loyalty Rewards (spec §21.3): create / edit a reward, pause or resume it, delete it (its uses are kept) */
 export async function rewardAction(fd: FormData) {
-  const a = await assertAdmin({ superOnly: true });
+  const a = await assertAdmin();
   return act("/admin/loyalty-rewards", async () => {
     const id = s(fd, "id"), op = s(fd, "op");
     const cur = id ? (must(await db().from("loyalty_rewards").select("label, active").eq("id", id).eq("branch_id", BRANCH_ID).eq("deleted", false).single()) as { label: string; active: boolean }) : null;
@@ -457,10 +457,10 @@ export async function rewardAction(fd: FormData) {
   });
 }
 
-/* Admin → Admin Accounts (super-admins, spec §7 Access): add an admin (name, email, role) and the site creates their login, so
+/* Admin → Admin Accounts (spec §7 Access; only super-admins can add or remove super-admins, or an admin could give themselves Reports): add an admin (name, email, role) and the site creates their login, so
    they just sign in with a code sent to their email; remove an admin; or create the login for an admin added before this. */
 export async function adminAccountAction(fd: FormData) {
-  const a = await assertAdmin({ superOnly: true });
+  const a = await assertAdmin();
   return act("/admin/admins", async () => {
     type Row = { email: string; name: string; role: string };
     const list = must(await db().from("admins").select("email, name, role")) as Row[];
@@ -469,7 +469,8 @@ export async function adminAccountAction(fd: FormData) {
     if (remove) {
       const x = list.find((r) => r.email === remove);
       if (!x) throw new FlowError("That admin isn't on the list.");
-      if (x.email === a.email) throw new FlowError("You can't remove yourself. Ask another super-admin.");
+      if (x.email === a.email) throw new FlowError("You can't remove yourself. Ask another admin.");
+      if (x.role === "super_admin" && !isSuper(a)) throw new FlowError("Only super-admins can remove a super-admin.");
       if (x.role === "super_admin" && list.filter((r) => r.role === "super_admin").length <= 1) throw new FlowError("There must be at least one super-admin.");
       must(await db().from("admins").delete().eq("email", x.email));
       await logAction(a, "Admin removed", x.email, x.name);
@@ -490,6 +491,7 @@ export async function adminAccountAction(fd: FormData) {
     if (name.length > 120 || email.length > 200) throw new FlowError("One of the details is too long.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new FlowError("Check the email address.");
     if (role !== "admin" && role !== "super_admin") throw new FlowError("Choose a role.");
+    if (role === "super_admin" && !isSuper(a)) throw new FlowError("Only super-admins can add a super-admin.");
     if (list.some((r) => r.email === email)) throw new FlowError(`${email} is already an admin.`);
     must(await db().from("admins").insert({ email, name, role }));
     const label = role === "super_admin" ? "Super-admin" : "Admin";

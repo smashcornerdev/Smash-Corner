@@ -14,7 +14,7 @@ import { daysText, discountText, PROMO_FOR, PROMO_WHO } from "@/lib/promoText";
 import { peso } from "@/lib/format";
 import { fmtDate, fmtTs, todayKey } from "@/lib/time";
 
-/* Management → Promo Codes (super-admins, spec §21.4): discount codes customers enter at checkout. Create, edit, pause / resume,
+/* Management → Promo Codes (spec §21.4): discount codes customers enter at checkout. Create, edit, pause / resume,
    delete, and see each code's uses. Text first, then the list (skeleton until then). */
 export default function PromoCodesPage() {
   return (
@@ -32,7 +32,7 @@ export default function PromoCodesPage() {
 const PILL: Record<string, string> = { active: "approved", scheduled: "waiting", "used up": "full", paused: "expired", expired: "closed" };
 
 async function PromoData() {
-  await requireAdmin({ superOnly: true });
+  await requireAdmin();
   const list = await getPromos();
   const uses = await getUses(list.map((p) => p.id));
   // the references each use paid for

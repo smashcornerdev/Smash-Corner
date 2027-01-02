@@ -15,7 +15,7 @@ import { earnText, rewardText } from "@/lib/loyaltyText";
 import { peso } from "@/lib/format";
 import { fmtTs } from "@/lib/time";
 
-/* Management → Loyalty Rewards (super-admins, spec §21.3): rewards customers with an account earn by completed court bookings.
+/* Management → Loyalty Rewards (spec §21.3): rewards customers with an account earn by completed court bookings.
    Create, edit, pause / resume, delete, and see each reward's uses. Text first, then the list (skeleton until then). */
 export default function LoyaltyRewardsPage() {
   return (
@@ -31,7 +31,7 @@ export default function LoyaltyRewardsPage() {
 }
 
 async function RewardData() {
-  await requireAdmin({ superOnly: true });
+  await requireAdmin();
   const list = await getRewards();
   const uses = await getRewardUses({ rewardIds: list.map((r) => r.id) });
   const orderIds = [...new Set(uses.map((u) => u.order_id).filter(Boolean))] as string[];

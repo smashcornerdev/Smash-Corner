@@ -9,7 +9,7 @@ function Submit() {
   return <button className="btn btn-lime" type="submit" disabled={pending} data-trace>{pending ? "Adding…" : "Add admin"}</button>;
 }
 
-export function AddAdminButton() {
+export function AddAdminButton({ canAddSuper }: { canAddSuper: boolean }) {
   return (
     <ModalButton label="+ Add admin" eyebrow="Admin Accounts" title="Add an admin" trace intro outro>
       <form action={adminAccountAction} className="stack" style={{ gap: 14 }}>
@@ -18,8 +18,8 @@ export function AddAdminButton() {
         <label className="f"><span>Email</span><input className="inp" name="email" type="email" maxLength={200} autoComplete="off" placeholder="name@smashcorner-qc.com" required /></label>
         <fieldset className="f" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend style={{ fontWeight: 600, marginBottom: 8 }}>Role</legend>
-          <label className="check"><input type="radio" name="role" value="admin" defaultChecked /><span><b>Admin</b>: Dashboard, Court Bookings, Classes &amp; Events and Calendar</span></label>
-          <label className="check"><input type="radio" name="role" value="super_admin" /><span><b>Super-admin</b>: everything, including Reports, Management and Admin</span></label>
+          <label className="check"><input type="radio" name="role" value="admin" defaultChecked /><span><b>Admin</b>: everything except Reports</span></label>
+          {canAddSuper ? <label className="check"><input type="radio" name="role" value="super_admin" /><span><b>Super-admin</b>: everything, including Reports</span></label> : null}
         </fieldset>
         <div className="row"><Submit /></div>
       </form>

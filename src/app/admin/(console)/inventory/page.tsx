@@ -7,7 +7,7 @@ import TabIntro from "@/components/admin/TabIntro";
 import TabData from "@/components/admin/TabData";
 import { SkelTable } from "@/components/admin/Skeleton";
 
-/* Management → Equipment Inventory (super-admins, spec §7 Equipment Inventory Rules): add / delete rental items (v6.05), and set
+/* Management → Equipment Inventory (spec §7 Equipment Inventory Rules): add / delete rental items (v6.05), and set
    each item's name, price, per hour or per session, and how many are owned / out of service */
 export default function InventoryPage() {
   // v6.01: the note shows at once; the table streams in after it (skeleton until then)
@@ -24,7 +24,7 @@ export default function InventoryPage() {
 }
 
 async function InventoryData() {
-  await requireAdmin({ superOnly: true });
+  await requireAdmin();
   const [items, inv] = await Promise.all([getEquipment(), getInventory()]);
   return (
     <>

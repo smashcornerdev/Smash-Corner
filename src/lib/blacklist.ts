@@ -3,7 +3,7 @@ import { cache } from "react";
 import { BRANCH_ID } from "./config";
 import { db, must } from "./supabase";
 
-/* Blacklist (spec §7, v6.13): people super-admins don't want booking. A booking request matches an entry when ANY of the
+/* Blacklist (spec §7, v6.13): people admins don't want booking. A booking request matches an entry when ANY of the
    entry's filled-in details equals the request's: full name (ignoring case, extra spaces and punctuation), phone (digits only,
    +63 / 63 treated as 0) or email (ignoring case). */
 export type BlacklistEntry = { id: string; name: string; phone: string; email: string; note: string; added_by: string; created_at: string };

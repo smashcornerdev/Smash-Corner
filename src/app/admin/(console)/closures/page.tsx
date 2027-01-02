@@ -14,7 +14,7 @@ import { closureDatesText, closureOn, closureReason, NO_END } from "@/lib/closur
 import { fmtDate, fmtH, manilaHour, todayKey } from "@/lib/time";
 import type { Closure } from "@/lib/types";
 
-/* Management → Closures (super-admins, spec §7). Same motion as Court Bookings (v5.98): tab entrance, button border trace, window open/close. */
+/* Management → Closures (spec §7). Same motion as Court Bookings (v5.98): tab entrance, button border trace, window open/close. */
 export default function ClosuresPage() {
   // v6.01: the note shows at once; + Close courts and the tables stream in after it (skeletons until then)
   return (
@@ -30,7 +30,7 @@ export default function ClosuresPage() {
 }
 
 async function CloseCourtsBtn() {
-  await requireAdmin({ superOnly: true });
+  await requireAdmin();
   const courts = await getCourts();
   return (
     <ModalButton label="+ Close courts" eyebrow="Closures" title="Close courts" wide trace intro outro>
@@ -40,7 +40,7 @@ async function CloseCourtsBtn() {
 }
 
 async function ClosuresData() {
-  await requireAdmin({ superOnly: true });
+  await requireAdmin();
   const [all, courts] = await Promise.all([getClosures(), getCourts()]);
   const td = todayKey(), h = manilaHour();
   const names = (c: Closure) => (c.court_ids.length === courts.length ? "All courts" : c.court_ids.map((id) => courts.find((x) => x.id === id)?.name ?? id).join(", "));

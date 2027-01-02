@@ -8,7 +8,7 @@ import { customerList } from "@/lib/flows/customers";
 import { fmtDay, peso } from "@/lib/format";
 import { fmtDate } from "@/lib/time";
 
-/* Admin → Customer Accounts (super-admins, spec §21.1): every customer account (Clerk) with its totals. */
+/* Admin → Customer Accounts (spec §21.1): every customer account (Clerk) with its totals. */
 export default function CustomersPage() {
   return (
     <>
@@ -20,7 +20,7 @@ export default function CustomersPage() {
 }
 
 async function CustomersData() {
-  await requireAdmin({ superOnly: true });
+  await requireAdmin();
   const list = await customerList();
   const month = Date.now() - 30 * 86400e3;
   const rows: Row[] = list.map((c) => ({

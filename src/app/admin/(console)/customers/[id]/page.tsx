@@ -6,10 +6,10 @@ import { requireAdmin } from "@/lib/auth";
 import { customerHistory, getCustomerById } from "@/lib/flows/customers";
 import { fmtDay, peso } from "@/lib/format";
 
-/* Admin → Customer Accounts → View (super-admins, spec §21.1): the customer's details and full history.
+/* Admin → Customer Accounts → View (spec §21.1): the customer's details and full history.
    References open the booking / registration pages, where admins make any changes. */
 export default async function CustomerView({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin({ superOnly: true });
+  await requireAdmin();
   const c = await getCustomerById(decodeURIComponent((await params).id));
   if (!c) notFound();
   const h = await customerHistory(c);
