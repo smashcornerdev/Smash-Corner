@@ -6,7 +6,6 @@ export type JumpTab = { id: string; label: string };
 const PE_TABS: JumpTab[] = [
   { id: "pe-programs", label: "Programs" },
   { id: "pe-events", label: "Upcoming events" },
-  { id: "pe-coaches", label: "Coaches" },
 ];
 
 /* Programs & Events jump tabs (spec §2, §4; same behavior as the Gallery tabs, v5.58): the row sticks under the site header,

@@ -14,7 +14,7 @@ import type { Court } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Programs & Events",
-  description: "Tennis and pickleball programs, upcoming events and coaches at Smash Corner, Quezon City.",
+  description: "Tennis and pickleball programs and upcoming events at Smash Corner, Quezon City.",
   alternates: { canonical: "/programs" },
 };
 export const dynamic = "force-dynamic"; // v6.55: lists whatever the admin has open right now
@@ -28,16 +28,16 @@ const when = (k: ClassWithCounts["k"]) => {
 const seats = ({ k, taken, state }: ClassWithCounts) =>
   state === "full" ? "Full" : `${Math.max(0, k.capacity - taken)} of ${k.capacity} spots left`;
 
-/* Programs & Events (merged page, spec §2 v4.52): Programs, Upcoming events, Coaches with sticky jump tabs (PeTabs, v5.58).
+/* Programs & Events (merged page, spec §2 v4.52): Programs and Upcoming events with sticky jump tabs (PeTabs, v5.58).
    v6.55: Programs lists the classes and Events the events that the admin has open (Admin → Classes & Events → Open
    registration, Type: Class / Event), the same ones the Book page's Class / event tab offers: open, or full but still before
    the deadline. Closed, finished and cancelled ones drop off. An empty section shows a short message instead.
-   v7.50: text first, then data (as the Book page): the title, tabs, headings and coaches are sent at once; the program cards
+   v7.50: text first, then data (as the Book page): the title, tabs and headings are sent at once; the program cards
    and event rows stream in after them (one shared database read, skeletons until then). */
 export default function ProgramsPage() {
   return (
     <>
-      <PageTop eyebrow="Programs & Events" title="Train, play, compete" lead="Clinics for new and returning players, regular community events and experienced coaches for tennis and pickleball." />
+      <PageTop eyebrow="Programs & Events" title="Train, play, compete" lead="Clinics for new and returning players, and regular community events for tennis and pickleball." />
       <section className="sec wrap" style={{ paddingTop: 28 }}>
         <PeTabs />
         <SecHead id="pe-programs" eyebrow="Programs" title="Train with us" />
@@ -45,16 +45,6 @@ export default function ProgramsPage() {
 
         <SecHead id="pe-events" eyebrow="Events" title="What's on" lead="Social nights, tournaments and clinics open to every level. Register online to reserve your spot." style={{ marginTop: 64 }} />
         <Suspense fallback={<RowsSkel what="events" />}><Events /></Suspense>
-
-        <SecHead id="pe-coaches" eyebrow="Coaches" title="Our coaches" style={{ marginTop: 64 }} />
-        <div className="g3">
-          {["Coach Paolo", "Coach Bea", "Coach Miguel"].map((n, i) => (
-            <div className="person" key={n}>
-              <h3>{n}</h3>
-              <p className="muted" style={{ fontSize: ".9rem" }}>{["Tennis · 10 yrs", "Pickleball · 6 yrs", "Tennis & Pickleball · 8 yrs"][i]}</p>
-            </div>
-          ))}
-        </div>
       </section>
     </>
   );
